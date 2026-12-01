@@ -52,7 +52,7 @@ public class Test_CarControl : MonoBehaviour
 
         // Calculate current speed in relation to the forward direction of the car
         // (this returns a negative number when traveling backwards)
-        float forwardSpeed = Vector3.Dot(transform.forward, rigidBody.velocity);
+        float forwardSpeed = Vector3.Dot(transform.forward, rigidBody.linearVelocity);
 
         // Calculate how close the car is to top speed
         // as a number from zero to one
@@ -62,7 +62,7 @@ public class Test_CarControl : MonoBehaviour
         // (zero torque at top speed)
         float currentMotorTorque = Mathf.Lerp(motorTorque, 0, speedFactor);
 
-        // …and to calculate how much to steer 
+        // ï¿½and to calculate how much to steer 
         // (the car steers more gently at top speed)
         float currentSteerRange = Mathf.Lerp(steeringRange, steeringRangeAtMaxSpeed, speedFactor);
 

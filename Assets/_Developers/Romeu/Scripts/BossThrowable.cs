@@ -42,7 +42,7 @@ public class BossThrowable : MonoBehaviour
         pos.y = hoverY;
         transform.position = pos;
 
-        rb.velocity = Vector3.zero;
+        rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
         rb.useGravity = false;
         rb.isKinematic = true;
@@ -81,11 +81,11 @@ public class BossThrowable : MonoBehaviour
         }
 
         Vector3 desiredVel = toBoss.normalized * launchSpeed;
-        rb.velocity = Vector3.Lerp(rb.velocity, desiredVel, 1f - Mathf.Exp(-turnRate * Time.fixedDeltaTime));
+        rb.linearVelocity = Vector3.Lerp(rb.linearVelocity, desiredVel, 1f - Mathf.Exp(-turnRate * Time.fixedDeltaTime));
         rb.useGravity = false;
 
-        if (rb.velocity.sqrMagnitude > 0.01f)
-            transform.rotation = Quaternion.LookRotation(rb.velocity.normalized, Vector3.up);
+        if (rb.linearVelocity.sqrMagnitude > 0.01f)
+            transform.rotation = Quaternion.LookRotation(rb.linearVelocity.normalized, Vector3.up);
     }
 
     void OnCollisionEnter(Collision collision)
@@ -138,7 +138,7 @@ public class BossThrowable : MonoBehaviour
         if (toBoss.sqrMagnitude < 0.01f)
             toBoss = transform.forward;
 
-        rb.velocity = toBoss.normalized * launchSpeed;
+        rb.linearVelocity = toBoss.normalized * launchSpeed;
         rb.angularVelocity = Random.insideUnitSphere * 6f;
     }
 

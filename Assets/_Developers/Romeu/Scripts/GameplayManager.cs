@@ -349,9 +349,9 @@ public class GameplayManager : MonoBehaviour
             if (rb != null && rb.gameObject != null && rb.gameObject != playerCar?.gameObject)
             {
                 // Resetar velocidade invalida
-                if (!_Developers.Vitor.ValidationUtility.IsValidVelocity(rb.velocity))
+                if (!_Developers.Vitor.ValidationUtility.IsValidVelocity(rb.linearVelocity))
                 {
-                    rb.velocity = Vector3.zero;
+                    rb.linearVelocity = Vector3.zero;
                     rb.angularVelocity = Vector3.zero;
                     Debug.LogWarning($"[GameplayManager] Rigidbody com velocidade invalida resetado: {rb.gameObject.name}");
                 }
@@ -384,9 +384,9 @@ public class GameplayManager : MonoBehaviour
             if (rb != null && rb.gameObject != null && rb.gameObject.CompareTag("Player") == false)
             {
                 // Para objetos n�o-player, setar velocidades baixas para evitar f�sica pesada
-                if (rb.velocity.magnitude > 5f)
+                if (rb.linearVelocity.magnitude > 5f)
                 {
-                    rb.velocity = rb.velocity * 0.1f; // Reduzir drasticamente
+                    rb.linearVelocity = rb.linearVelocity * 0.1f; // Reduzir drasticamente
                     rb.angularVelocity = rb.angularVelocity * 0.1f;
                 }
             }
@@ -576,10 +576,10 @@ public class GameplayManager : MonoBehaviour
         int abnormalRigidbodies = 0;
         foreach (Rigidbody rb in rigidbodies)
         {
-            if (rb != null && !ValidationUtility.IsValidVelocity(rb.velocity))
+            if (rb != null && !ValidationUtility.IsValidVelocity(rb.linearVelocity))
             {
                 abnormalRigidbodies++;
-                Debug.LogWarning($"[AUDIT] Rigidbody com velocidade anormal: {rb.gameObject.name} - vel: {rb.velocity}");
+                Debug.LogWarning($"[AUDIT] Rigidbody com velocidade anormal: {rb.gameObject.name} - vel: {rb.linearVelocity}");
             }
         }
         Debug.Log($"[AUDIT] Rigidbodies com velocidade anormal: {abnormalRigidbodies}/{rigidbodies.Length}");

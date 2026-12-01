@@ -341,7 +341,7 @@ public class MainMenu : MonoBehaviour
     {
         if (label == null) return;
 
-        label.enableWordWrapping = false;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
         label.overflowMode = TextOverflowModes.Overflow;
         label.text = $"{Mathf.Min(completed, max)}/{max}";
     }

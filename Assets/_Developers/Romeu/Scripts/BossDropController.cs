@@ -158,7 +158,7 @@ public class BossDropController : MonoBehaviour
 
         Rigidbody rb = piano.GetComponent<Rigidbody>();
         if (rb != null)
-            rb.velocity = Vector3.down * pianoFallSpeed;
+            rb.linearVelocity = Vector3.down * pianoFallSpeed;
 
         Destroy(piano, pianoLifetime);
     }
