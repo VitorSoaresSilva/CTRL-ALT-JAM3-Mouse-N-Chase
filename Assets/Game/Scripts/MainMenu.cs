@@ -16,7 +16,7 @@ public class MainMenu : MonoBehaviour
 
     [Header("Game Scene Config")]
     public string sceneName = "Game";
-    public string[] gameScenes = new string[] { "BiomeCorrupted", "BiomeDesert", "BiomeFlorest", "BiomeMix" };
+    public string[] gameScenes = new string[] { "BiomeCorrupted", "BiomeDesert", "BiomeFlorest", "BiomeMix", "BiomePlain", "BiomeOcean" };
 
     [Header("Audio"), FormerlySerializedAs("AudioClip")]
     public AudioClip[] AudioClips;

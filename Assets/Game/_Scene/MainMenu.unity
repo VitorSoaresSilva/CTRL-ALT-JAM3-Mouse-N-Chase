@@ -7834,6 +7834,8 @@ MonoBehaviour:
   - BiomeDesert
   - BiomeFlorest
   - BiomeMix
+  - BiomePlain
+  - BiomeOcean
   AudioClips:
   - {fileID: 8300000, guid: 097dcfaefc4ec4254af24ee434048454, type: 3}
   - {fileID: 8300000, guid: cc8fd0346fd08446d9a0b5cde9e1d2a1, type: 3}
