@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class UIButton : MonoBehaviour, ISelectHandler, IDeselectHandler, ISubmitHandler, IPointerClickHandler
+public class UIButton : MonoBehaviour, ISelectHandler, IDeselectHandler, ISubmitHandler, IPointerClickHandler, IPointerEnterHandler
 {
     [SerializeField] TextMeshProUGUI StartText;
     [SerializeField] private UIPointer GlobalPointer;
@@ -106,6 +106,12 @@ public class UIButton : MonoBehaviour, ISelectHandler, IDeselectHandler, ISubmit
 
     public void OnSelect(BaseEventData eventData)
     {
+        if (!MenuDialog.CanFocus(gameObject))
+        {
+            MenuDialog.KeepCloseFocused();
+            return;
+        }
+
         // Se havia um botão selecionado anteriormente, restaurar seu texto original
         if (previouslySelectedButton != null && previouslySelectedButton != this)
         {
@@ -116,10 +122,7 @@ public class UIButton : MonoBehaviour, ISelectHandler, IDeselectHandler, ISubmit
         bool isMissionUnlocked = CareerPoints.instance != null && CareerPoints.instance.IsMissionUnlocked(missionType);
 
         // Mover o pointer para esta missão
-        if (GlobalPointer == null)
-            GlobalPointer = FindObjectOfType<UIPointer>();
-        if (GlobalPointer != null)
-            GlobalPointer.MoveTo(PointerPosition, Quaternion.Euler(PointerRotation));
+        RefreshPointerHighlight();
 
         // Se a missão está bloqueada, apenas garantir que o LockIcon está visível e ocultar StartText/ProgressText/UnlockedVisuals
         if (!isMissionUnlocked)
@@ -241,8 +244,38 @@ public class UIButton : MonoBehaviour, ISelectHandler, IDeselectHandler, ISubmit
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (!MenuDialog.CanFocus(gameObject))
+        {
+            MenuDialog.KeepCloseFocused();
+            return;
+        }
+
         // Touch/mouse: ensure this control becomes selected so the hand highlight moves here.
         if (Button != null && Button.interactable)
             Button.Select();
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (!MenuDialog.CanFocus(gameObject))
+        {
+            MenuDialog.KeepCloseFocused();
+            return;
+        }
+
+        if (Button == null)
+            Button = GetComponent<Button>();
+        if (Button != null && Button.interactable)
+            Button.Select();
+        else
+            RefreshPointerHighlight();
+    }
+
+    public void RefreshPointerHighlight()
+    {
+        if (GlobalPointer == null)
+            GlobalPointer = FindObjectOfType<UIPointer>();
+        if (GlobalPointer != null)
+            GlobalPointer.MoveTo(PointerPosition, Quaternion.Euler(PointerRotation));
     }
 }
