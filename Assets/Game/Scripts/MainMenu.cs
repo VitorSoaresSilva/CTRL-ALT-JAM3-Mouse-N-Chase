@@ -167,6 +167,10 @@ public class MainMenu : MonoBehaviour
 
     void EnsureHubSelection()
     {
+        // Touch-first hubs: do not force keyboard focus on Android.
+        if (MobilePlatform.PreferTouchUi)
+            return;
+
         var es = EventSystem.current;
         if (es == null)
             return;

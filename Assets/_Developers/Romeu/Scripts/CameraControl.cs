@@ -60,7 +60,8 @@ public class CameraControl : MonoBehaviour
 
     void Update()
     {
-        if (colorUnlocked && grayscaleVolume != null)
+        // ESC grayscale toggle is desktop-only; mobile uses pause/back instead.
+        if (colorUnlocked && grayscaleVolume != null && !MobilePlatform.IsMobile)
         {
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)

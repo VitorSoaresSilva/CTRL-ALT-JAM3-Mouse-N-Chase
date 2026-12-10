@@ -23,6 +23,13 @@ public class UIPointer : MonoBehaviour
         if (rt == null)
             rt = GetComponent<RectTransform>();
 
+        // Touch-first: hide keyboard-focus hand and do not force Select().
+        if (MobilePlatform.PreferTouchUi)
+        {
+            gameObject.SetActive(false);
+            return;
+        }
+
         if (FirstButtonSelected != null)
         {
             if (FirstButtonSelected.TryGetComponent<UnityEngine.UI.Button>(out var btn))
@@ -34,7 +41,7 @@ public class UIPointer : MonoBehaviour
 
     void Update()
     {
-        if (rt == null)
+        if (rt == null || MobilePlatform.PreferTouchUi)
             return;
 
         if (moving)

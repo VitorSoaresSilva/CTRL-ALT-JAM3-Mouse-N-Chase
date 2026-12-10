@@ -66,7 +66,9 @@ namespace _Developers.Vitor
         {
             //float horizontalInput = Input.GetAxis("Right") - Input.GetAxis("Left");
             float horizontalInput = 0;
-            if (steer != null)
+            if (GameplayPauseController.IsPaused)
+                horizontalInput = 0;
+            else if (steer != null && steer.action != null)
             {
                 float steerValue = steer.action.ReadValue<float>();
                 horizontalInput = steerValue;

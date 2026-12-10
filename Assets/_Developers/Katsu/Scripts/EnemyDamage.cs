@@ -152,6 +152,11 @@ public class EnemyDamage : MonoBehaviour
         if (hitImpactVfxPrefab == null)
             return;
 
+        // Skip impact VFX on Performant (mobile quality fallback) to cut particle spikes.
+        if (MobileRuntimeHardening.IsMobileRuntime()
+            && QualitySettings.GetQualityLevel() <= MobileRuntimeHardening.QualityPerformant)
+            return;
+
         GameObject vfx = Instantiate(hitImpactVfxPrefab, pos, Quaternion.identity);
         Destroy(vfx, 2f);
     }

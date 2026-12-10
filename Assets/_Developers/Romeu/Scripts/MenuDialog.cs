@@ -11,14 +11,15 @@ public class MenuDialog : MonoBehaviour
     public void Open()
     {
         gameObject.SetActive(true);
-        if(closeBtn)
+        // Keyboard/gamepad focus only — avoid forcing selection on touch Android.
+        if (closeBtn && !MobilePlatform.PreferTouchUi)
             closeBtn.Select();
     }
 
     public void Close()
     {
         gameObject.SetActive(false);
-        if (openBtn)
+        if (openBtn && !MobilePlatform.PreferTouchUi)
             openBtn.Select();
     }
 

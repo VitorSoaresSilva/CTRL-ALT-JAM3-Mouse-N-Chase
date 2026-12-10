@@ -35,9 +35,13 @@ public class PoliceStationDebugMenu : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
     {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+        return;
+#else
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
         TryAttach(SceneManager.GetActiveScene());
+#endif
     }
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => TryAttach(scene);

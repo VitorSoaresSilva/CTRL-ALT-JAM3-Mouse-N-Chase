@@ -26,10 +26,17 @@ namespace _Developers.Vitor
         public float tunnelBlockDistance = 50f;
         private GameplayManager _gameplayManager;
 
+        [Tooltip("On mobile, amountSpawn is scaled by this factor (min 4 cars).")]
+        [SerializeField] private float mobileSpawnScale = 0.5f;
+        [Tooltip("Max concurrent looping traffic engine AudioSources on mobile.")]
+        [SerializeField] private int mobileMaxEngineAudio = 3;
+        private int _activeEngineAudioCount;
+
         private void Awake()
         {
             _pathGenerator = GetComponent<PathGenerator>();
             _gameplayManager = FindObjectOfType<GameplayManager>();
+            ApplyMobileSpawnBudget();
         }
 
         private void Start()
@@ -39,6 +46,17 @@ namespace _Developers.Vitor
 
             // Aguardar o fim da introdução antes de spawnar traffic
             StartCoroutine(SpawnTrafficAfterIntro());
+        }
+
+        private void ApplyMobileSpawnBudget()
+        {
+            if (!MobileRuntimeHardening.IsMobileRuntime())
+                return;
+
+            int before = amountSpawn;
+            amountSpawn = Mathf.Max(4, Mathf.RoundToInt(amountSpawn * mobileSpawnScale));
+            if (amountSpawn != before)
+                Debug.Log($"[TrafficSpawner] Mobile traffic budget: {before} -> {amountSpawn}");
         }
 
         private IEnumerator SpawnTrafficAfterIntro()
@@ -109,6 +127,43 @@ namespace _Developers.Vitor
                 Random.Range(0f, _pathGenerator.pathCreatorInstance.path.length),
                 (goSameDirection) ? direction : Random.Range(0, 2) < 0.5f ? -1 : 1);
 
+            LimitTrafficEngineAudio(trafficCarInstance);
+        }
+
+        private void LimitTrafficEngineAudio(TrafficCarFollowPath trafficCar)
+        {
+            if (!MobileRuntimeHardening.IsMobileRuntime() || trafficCar == null)
+                return;
+
+            // Traffic prefabs ship with AudioListeners; keep only the player listener active.
+            AudioListener[] listeners = trafficCar.GetComponentsInChildren<AudioListener>(true);
+            for (int i = 0; i < listeners.Length; i++)
+            {
+                if (listeners[i] != null)
+                    listeners[i].enabled = false;
+            }
+
+            // Mute looping engines on most NPCs; keep a small budget audible to avoid AudioSource spam.
+            AudioSource[] sources = trafficCar.GetComponentsInChildren<AudioSource>(true);
+            if (sources == null || sources.Length == 0)
+                return;
+
+            // First N spawned keep audio; the rest are muted (player car uses EngineSound separately).
+            if (_activeEngineAudioCount >= mobileMaxEngineAudio)
+            {
+                for (int i = 0; i < sources.Length; i++)
+                {
+                    if (sources[i] == null)
+                        continue;
+                    sources[i].mute = true;
+                    sources[i].Stop();
+                    sources[i].playOnAwake = false;
+                    sources[i].enabled = false;
+                }
+                return;
+            }
+
+            _activeEngineAudioCount++;
         }
     }
 }

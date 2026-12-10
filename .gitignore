@@ -61,6 +61,14 @@ sysinfo.txt
 *.unitypackage
 *.app
 
+# Android release signing / secrets (never commit)
+*.keystore
+*.jks
+**/SECRETS.local.md
+**/signing.env
+**/ANDROID_RELEASE_SECRETS.local.md
+Assets/_Developers/ANDROID_RELEASE_SECRETS.local.md
+
 # Crashlytics generated file
 crashlytics-build.properties
 
