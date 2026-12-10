@@ -385,6 +385,7 @@ GameObject:
   - component: {fileID: 782804504}
   - component: {fileID: 782804503}
   - component: {fileID: 782804502}
+  - component: {fileID: 782804505}
   m_Layer: 0
   m_Name: EventSystem
   m_TagString: Untagged
@@ -453,6 +454,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &782804505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 782804501}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6ee89b2404af414484b7b6dfb0f9261, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UiInputModuleBootstrap
 --- !u!114 &839577547
 MonoBehaviour:
   m_ObjectHideFlags: 0

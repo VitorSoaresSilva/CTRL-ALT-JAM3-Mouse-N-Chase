@@ -5144,7 +5144,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 0, g: 0, b: 0, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -8710,6 +8710,7 @@ GameObject:
   - component: {fileID: 1867646096}
   - component: {fileID: 1867646095}
   - component: {fileID: 1867646097}
+  - component: {fileID: 1867646098}
   m_Layer: 0
   m_Name: EventSystem
   m_TagString: Untagged
@@ -8729,7 +8730,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_FirstSelected: {fileID: 0}
+  m_FirstSelected: {fileID: 718553248}
   m_sendNavigationEvents: 1
   m_DragThreshold: 10
 --- !u!4 &1867646096
@@ -8778,6 +8779,18 @@ MonoBehaviour:
   m_PointerBehavior: 0
   m_CursorLockBehavior: 0
   m_ScrollDeltaPerTick: 6
+--- !u!114 &1867646098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1867646093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6ee89b2404af414484b7b6dfb0f9261, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UiInputModuleBootstrap
 --- !u!1 &1904253850
 GameObject:
   m_ObjectHideFlags: 0

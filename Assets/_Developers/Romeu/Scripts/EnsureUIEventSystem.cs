@@ -15,11 +15,14 @@ public static class EnsureUIEventSystem
             var es = EventSystem.current;
             if (es.GetComponent<BaseInputModule>() == null)
                 es.gameObject.AddComponent<InputSystemUIInputModule>();
+            if (es.GetComponent<UiInputModuleBootstrap>() == null)
+                es.gameObject.AddComponent<UiInputModuleBootstrap>();
             return;
         }
 
         var go = new GameObject("EventSystem");
         go.AddComponent<EventSystem>();
         go.AddComponent<InputSystemUIInputModule>();
+        go.AddComponent<UiInputModuleBootstrap>();
     }
 }

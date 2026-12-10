@@ -1,5 +1,11 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
+/// <summary>
+/// Hand sprite highlight for the currently selected UI item.
+/// Works with touch, mouse, keyboard and gamepad — moves via <see cref="UIButton.OnSelect"/>.
+/// </summary>
 public class UIPointer : MonoBehaviour
 {
     [SerializeField] UIButton FirstButtonSelected;
@@ -23,17 +29,18 @@ public class UIPointer : MonoBehaviour
         if (rt == null)
             rt = GetComponent<RectTransform>();
 
-        // Touch-first: hide keyboard-focus hand and do not force Select().
-        if (MobilePlatform.PreferTouchUi)
+        // Always keep the hand visible as selection highlight (including touch).
+        if (FirstButtonSelected != null
+            && FirstButtonSelected.TryGetComponent<Button>(out var btn)
+            && btn.IsActive()
+            && btn.interactable)
         {
-            gameObject.SetActive(false);
-            return;
+            btn.Select();
         }
-
-        if (FirstButtonSelected != null)
+        else if (EventSystem.current != null
+                 && EventSystem.current.currentSelectedGameObject == null)
         {
-            if (FirstButtonSelected.TryGetComponent<UnityEngine.UI.Button>(out var btn))
-                btn.Select();
+            // Fallback: keep whatever EnsureHubSelection / firstSelected already chose.
         }
 
         SyncBobBaseFromTransform();
@@ -41,7 +48,7 @@ public class UIPointer : MonoBehaviour
 
     void Update()
     {
-        if (rt == null || MobilePlatform.PreferTouchUi)
+        if (rt == null)
             return;
 
         if (moving)
@@ -57,7 +64,7 @@ public class UIPointer : MonoBehaviour
                 moving = true;
         }
 
-        // Always bob via anchoredPosition � localPosition fights MoveTo when the hand is rotated.
+        // Always bob via anchoredPosition — localPosition fights MoveTo when the hand is rotated.
         Vector2 pos = rt.anchoredPosition;
         if (moveAxis == MoveAxis.X)
             pos.x = bobBase + currentOffset;
@@ -72,6 +79,10 @@ public class UIPointer : MonoBehaviour
             rt = GetComponent<RectTransform>();
         if (rt == null)
             return;
+
+        // Ensure hand is visible when something is selected (e.g. after being hidden).
+        if (!gameObject.activeSelf)
+            gameObject.SetActive(true);
 
         rt.anchoredPosition = anchoredPosition;
         rt.localRotation = rotation;

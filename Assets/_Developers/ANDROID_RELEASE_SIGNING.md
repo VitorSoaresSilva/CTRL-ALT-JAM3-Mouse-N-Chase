@@ -64,7 +64,8 @@ AAB cannot be installed with a plain `adb install`. Options:
 
 ### Smoke checklist
 
-- [ ] Landscape lock / no portrait flip
+- [ ] Landscape Left **and** Right rotate; no portrait
+- [ ] Full screen (no half-black) — Vulkan pre-transform must stay off
 - [ ] MainMenu → PoliceStation → mission → biomes → GameOver
 - [ ] On-screen Left/Right steer
 - [ ] Hub / menus / HUD taps

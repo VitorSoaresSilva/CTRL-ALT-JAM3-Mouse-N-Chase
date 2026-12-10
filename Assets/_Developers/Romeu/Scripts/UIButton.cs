@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class UIButton : MonoBehaviour, ISelectHandler, IDeselectHandler, ISubmitHandler
+public class UIButton : MonoBehaviour, ISelectHandler, IDeselectHandler, ISubmitHandler, IPointerClickHandler
 {
     [SerializeField] TextMeshProUGUI StartText;
     [SerializeField] private UIPointer GlobalPointer;
@@ -236,7 +236,13 @@ public class UIButton : MonoBehaviour, ISelectHandler, IDeselectHandler, ISubmit
 
     public void OnSubmit(BaseEventData eventData)
     {
-
         //Debug.Log($"Submited {name}");
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        // Touch/mouse: ensure this control becomes selected so the hand highlight moves here.
+        if (Button != null && Button.interactable)
+            Button.Select();
     }
 }
