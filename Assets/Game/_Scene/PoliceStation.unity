@@ -3030,10 +3030,10 @@ MonoBehaviour:
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
-    m_SelectOnUp: {fileID: 0}
-    m_SelectOnDown: {fileID: 0}
-    m_SelectOnLeft: {fileID: 1456839908}
-    m_SelectOnRight: {fileID: 1171023213}
+    m_SelectOnUp: {fileID: 1456839908}
+    m_SelectOnDown: {fileID: 1171023213}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 0, g: 0, b: 0, a: 0.14901961}
@@ -3612,10 +3612,10 @@ MonoBehaviour:
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
-    m_SelectOnUp: {fileID: 0}
-    m_SelectOnDown: {fileID: 0}
-    m_SelectOnLeft: {fileID: 1926429008}
-    m_SelectOnRight: {fileID: 1456839908}
+    m_SelectOnUp: {fileID: 1926429008}
+    m_SelectOnDown: {fileID: 1456839908}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 0, g: 0, b: 0, a: 0.14901961}
@@ -5437,10 +5437,10 @@ MonoBehaviour:
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
-    m_SelectOnUp: {fileID: 0}
-    m_SelectOnDown: {fileID: 0}
-    m_SelectOnLeft: {fileID: 813682877}
-    m_SelectOnRight: {fileID: 1456839908}
+    m_SelectOnUp: {fileID: 813682877}
+    m_SelectOnDown: {fileID: 1456839908}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5879,10 +5879,10 @@ MonoBehaviour:
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
-    m_SelectOnUp: {fileID: 0}
-    m_SelectOnDown: {fileID: 0}
-    m_SelectOnLeft: {fileID: 694686675}
-    m_SelectOnRight: {fileID: 1396896429}
+    m_SelectOnUp: {fileID: 694686675}
+    m_SelectOnDown: {fileID: 1396896429}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 0, g: 0, b: 0, a: 0.14901961}
@@ -7016,10 +7016,10 @@ MonoBehaviour:
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
-    m_SelectOnUp: {fileID: 0}
-    m_SelectOnDown: {fileID: 0}
-    m_SelectOnLeft: {fileID: 1171023213}
-    m_SelectOnRight: {fileID: 1926429008}
+    m_SelectOnUp: {fileID: 1171023213}
+    m_SelectOnDown: {fileID: 1926429008}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 0, g: 0, b: 0, a: 0.14901961}
@@ -7242,10 +7242,10 @@ MonoBehaviour:
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
-    m_SelectOnUp: {fileID: 0}
-    m_SelectOnDown: {fileID: 0}
-    m_SelectOnLeft: {fileID: 813682877}
-    m_SelectOnRight: {fileID: 694686675}
+    m_SelectOnUp: {fileID: 813682877}
+    m_SelectOnDown: {fileID: 694686675}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 0, g: 0, b: 0, a: 0.14901961}
@@ -9659,10 +9659,10 @@ MonoBehaviour:
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
-    m_SelectOnUp: {fileID: 0}
-    m_SelectOnDown: {fileID: 0}
-    m_SelectOnLeft: {fileID: 1396896429}
-    m_SelectOnRight: {fileID: 813682877}
+    m_SelectOnUp: {fileID: 1396896429}
+    m_SelectOnDown: {fileID: 813682877}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 0, g: 0, b: 0, a: 0.14901961}

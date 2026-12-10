@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Manual move between upgrade tips. Keeps Navigation.Mode.None so uGUI does not
-/// jump to Duty, while still allowing Down/Up/Left via Select().
+/// jump to Duty, while still allowing Up/Down/Left/Right via Select().
 /// </summary>
 public class HubUpgradeNav : MonoBehaviour, IMoveHandler
 {

@@ -184,9 +184,8 @@ public class MainMenu : MonoBehaviour
     }
 
     /// <summary>
-    /// Same pattern as Secret Car: real Unity Buttons + Explicit navigation.
-    /// IMPORTANT: this project's UI Move action is horizontal-only (Left/Right),
-    /// so the tip column is chained with selectOnRight / selectOnLeft — not Down.
+    /// Upgrade tip column uses Explicit Up/Down (keyboard arrows + gamepad d-pad).
+    /// Left/Right still link sideways to Boss / Duty when those exist.
     /// </summary>
     void WireUpgradeTipNavigation()
     {
@@ -215,15 +214,15 @@ public class MainMenu : MonoBehaviour
         if (secret != null) secret.interactable = true;
 
         Selectable afterBumper = secretActive ? (Selectable)secret : duty;
-        SetExplicitNav(shield, left: boss, right: bumper, up: null, down: null);
-        SetExplicitNav(bumper, left: shield, right: afterBumper, up: null, down: null);
+        SetExplicitNav(shield, left: boss, right: null, up: null, down: bumper);
+        SetExplicitNav(bumper, left: null, right: null, up: shield, down: afterBumper);
 
         if (secret != null)
         {
             SetExplicitNav(secret,
-                left: bumper,
+                left: null,
                 right: duty,
-                up: null,
+                up: bumper,
                 down: null);
         }
 
@@ -232,6 +231,7 @@ public class MainMenu : MonoBehaviour
             Navigation nav = boss.navigation;
             nav.mode = Navigation.Mode.Explicit;
             nav.selectOnRight = shield;
+            nav.selectOnDown = shield;
             boss.navigation = nav;
         }
 
@@ -239,7 +239,9 @@ public class MainMenu : MonoBehaviour
         {
             Navigation nav = duty.navigation;
             nav.mode = Navigation.Mode.Explicit;
-            nav.selectOnLeft = secretActive ? secret : (bumper != null ? (Selectable)bumper : shield);
+            Selectable tip = secretActive ? secret : (bumper != null ? (Selectable)bumper : shield);
+            nav.selectOnLeft = tip;
+            nav.selectOnUp = tip;
             duty.navigation = nav;
         }
 
