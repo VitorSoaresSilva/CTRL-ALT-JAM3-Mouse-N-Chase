@@ -1,0 +1,363 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Unity.Services.LevelPlay;
+
+public class AdManager : MonoBehaviour
+{
+    [Header("Ad unit IDs")]
+    [SerializeField] string bannerAdUnitId;
+    [SerializeField] string interstitialAdUnitId;
+
+    [Header("Where ads appear")]
+    [SerializeField] string[] menuScenes = { "MainMenu", "PoliceStation" };
+    [SerializeField] string[] gameplayScenes =
+    {
+        "Gameplay",
+        "BiomeCorrupted",
+        "BiomeDesert",
+        "BiomeFlorest",
+        "BiomeMix",
+        "BiomePlain",
+        "BiomeOcean"
+    };
+
+    [Header("Interstitial")]
+    [SerializeField] float minSecondsBetweenInterstitials = 180f;
+
+    LevelPlayBannerAd bannerAd;
+    LevelPlayInterstitialAd interstitialAd;
+
+    bool bannerLoaded;
+    bool bannerVisible;
+    bool comingFromGameplay;
+    bool sdkReady;
+    bool listeningForScenes;
+    float lastInterstitialTime = -9999f;
+
+    void Awake()
+    {
+        ListenForScenes();
+    }
+
+    void OnDestroy()
+    {
+        if (listeningForScenes)
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+
+        DestroyBanner();
+        DestroyInterstitial();
+    }
+
+    public void HandleSdkInitialized()
+    {
+        if (sdkReady)
+            return;
+
+        sdkReady = true;
+        ListenForScenes();
+        Debug.Log("AdManager creating banner and interstitial.");
+        LevelPlay.SetPauseGame(true);
+        CreateBanner();
+        CreateInterstitial();
+
+        if (IsMenuScene(SceneManager.GetActiveScene().name))
+            ShowBanner();
+    }
+
+    void ListenForScenes()
+    {
+        if (listeningForScenes)
+            return;
+
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        listeningForScenes = true;
+    }
+
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (IsGameplayScene(scene.name))
+        {
+            comingFromGameplay = true;
+            HideBanner();
+            return;
+        }
+
+        if (!IsMenuScene(scene.name))
+            return;
+
+        ShowBanner();
+
+        if (!comingFromGameplay)
+            return;
+
+        comingFromGameplay = false;
+        TryShowInterstitial();
+    }
+
+    #region Banner
+
+    void CreateBanner()
+    {
+        if (bannerAd != null)
+            return;
+
+        if (string.IsNullOrEmpty(bannerAdUnitId))
+        {
+            Debug.LogError("Banner ad unit ID is empty. Set it on AdManager.");
+            return;
+        }
+
+        var config = new LevelPlayBannerAd.Config.Builder()
+            .SetPosition(LevelPlayBannerPosition.BottomCenter)
+            .SetDisplayOnLoad(false)
+            .SetRespectSafeArea(true)
+            .Build();
+
+        bannerAd = new LevelPlayBannerAd(bannerAdUnitId, config);
+        bannerAd.OnAdLoaded += OnBannerLoaded;
+        bannerAd.OnAdLoadFailed += OnBannerLoadFailed;
+        bannerAd.OnAdDisplayed += OnBannerDisplayed;
+        bannerAd.OnAdDisplayFailed += OnBannerDisplayFailed;
+        bannerAd.OnAdClicked += OnBannerClicked;
+        bannerAd.OnAdExpanded += OnBannerExpanded;
+        bannerAd.OnAdCollapsed += OnBannerCollapsed;
+        bannerAd.OnAdLeftApplication += OnBannerLeftApplication;
+
+        Debug.Log("Loading banner ad...");
+        bannerAd.LoadAd();
+    }
+
+    public void ShowBanner()
+    {
+        bannerVisible = true;
+
+        if (bannerAd == null || !bannerLoaded)
+            return;
+
+        Debug.Log("Showing banner ad");
+        bannerAd.ShowAd();
+        bannerAd.ResumeAutoRefresh();
+    }
+
+    public void HideBanner()
+    {
+        bannerVisible = false;
+
+        if (bannerAd == null)
+            return;
+
+        Debug.Log("Hiding banner ad");
+        bannerAd.HideAd();
+        bannerAd.PauseAutoRefresh();
+    }
+
+    void DestroyBanner()
+    {
+        if (bannerAd == null)
+            return;
+
+        bannerAd.OnAdLoaded -= OnBannerLoaded;
+        bannerAd.OnAdLoadFailed -= OnBannerLoadFailed;
+        bannerAd.OnAdDisplayed -= OnBannerDisplayed;
+        bannerAd.OnAdDisplayFailed -= OnBannerDisplayFailed;
+        bannerAd.OnAdClicked -= OnBannerClicked;
+        bannerAd.OnAdExpanded -= OnBannerExpanded;
+        bannerAd.OnAdCollapsed -= OnBannerCollapsed;
+        bannerAd.OnAdLeftApplication -= OnBannerLeftApplication;
+        bannerAd.DestroyAd();
+        bannerAd = null;
+        bannerLoaded = false;
+    }
+
+    void OnBannerLoaded(LevelPlayAdInfo adInfo)
+    {
+        bannerLoaded = true;
+        Debug.Log($"Banner ad loaded - network: {adInfo.AdNetwork}, revenue: ${adInfo.Revenue}");
+
+        if (bannerVisible)
+            ShowBanner();
+    }
+
+    void OnBannerLoadFailed(LevelPlayAdError error)
+    {
+        Debug.LogWarning($"Banner ad load failed: {error.ErrorMessage}");
+        Invoke(nameof(ReloadBanner), 60f);
+    }
+
+    void ReloadBanner()
+    {
+        if (bannerAd == null)
+            return;
+
+        Debug.Log("Loading banner ad...");
+        bannerAd.LoadAd();
+    }
+
+    void OnBannerDisplayed(LevelPlayAdInfo adInfo)
+    {
+        Debug.Log($"Banner ad displayed - network: {adInfo.AdNetwork}, placement: {adInfo.PlacementName}");
+    }
+
+    void OnBannerDisplayFailed(LevelPlayAdInfo adInfo, LevelPlayAdError error)
+    {
+        Debug.LogError($"Banner ad display failed: {error.ErrorMessage}");
+        Invoke(nameof(ReloadBanner), 60f);
+    }
+
+    void OnBannerClicked(LevelPlayAdInfo adInfo)
+    {
+        Debug.Log($"Banner ad clicked - network: {adInfo.AdNetwork}");
+    }
+
+    void OnBannerExpanded(LevelPlayAdInfo adInfo)
+    {
+        Debug.Log($"Banner ad expanded - network: {adInfo.AdNetwork}");
+    }
+
+    void OnBannerCollapsed(LevelPlayAdInfo adInfo)
+    {
+        Debug.Log($"Banner ad collapsed - network: {adInfo.AdNetwork}");
+    }
+
+    void OnBannerLeftApplication(LevelPlayAdInfo adInfo)
+    {
+        Debug.Log($"Banner ad left application - network: {adInfo.AdNetwork}");
+    }
+
+    #endregion
+
+    #region Interstitial
+
+    void CreateInterstitial()
+    {
+        if (interstitialAd != null)
+            return;
+
+        if (string.IsNullOrEmpty(interstitialAdUnitId))
+        {
+            Debug.LogError("Interstitial ad unit ID is empty. Set it on AdManager.");
+            return;
+        }
+
+        interstitialAd = new LevelPlayInterstitialAd(interstitialAdUnitId);
+        interstitialAd.OnAdLoaded += OnInterstitialLoaded;
+        interstitialAd.OnAdLoadFailed += OnInterstitialLoadFailed;
+        interstitialAd.OnAdDisplayed += OnInterstitialDisplayed;
+        interstitialAd.OnAdDisplayFailed += OnInterstitialDisplayFailed;
+        interstitialAd.OnAdClicked += OnInterstitialClicked;
+        interstitialAd.OnAdClosed += OnInterstitialClosed;
+        interstitialAd.OnAdInfoChanged += OnInterstitialInfoChanged;
+
+        LoadInterstitial();
+    }
+
+    public void LoadInterstitial()
+    {
+        if (interstitialAd == null)
+            return;
+
+        Debug.Log("Loading interstitial ad...");
+        interstitialAd.LoadAd();
+    }
+
+    public void TryShowInterstitial()
+    {
+        if (interstitialAd == null)
+            return;
+
+        float elapsed = Time.unscaledTime - lastInterstitialTime;
+        if (elapsed < minSecondsBetweenInterstitials)
+        {
+            Debug.Log($"Frequency cap: {minSecondsBetweenInterstitials - elapsed:F0}s until next interstitial");
+            return;
+        }
+
+        if (!interstitialAd.IsAdReady())
+        {
+            Debug.LogWarning("Interstitial ad is not ready yet");
+            return;
+        }
+
+        Debug.Log("Showing interstitial ad");
+        lastInterstitialTime = Time.unscaledTime;
+        interstitialAd.ShowAd();
+    }
+
+    void DestroyInterstitial()
+    {
+        if (interstitialAd == null)
+            return;
+
+        interstitialAd.OnAdLoaded -= OnInterstitialLoaded;
+        interstitialAd.OnAdLoadFailed -= OnInterstitialLoadFailed;
+        interstitialAd.OnAdDisplayed -= OnInterstitialDisplayed;
+        interstitialAd.OnAdDisplayFailed -= OnInterstitialDisplayFailed;
+        interstitialAd.OnAdClicked -= OnInterstitialClicked;
+        interstitialAd.OnAdClosed -= OnInterstitialClosed;
+        interstitialAd.OnAdInfoChanged -= OnInterstitialInfoChanged;
+        interstitialAd.DestroyAd();
+        interstitialAd = null;
+    }
+
+    void OnInterstitialLoaded(LevelPlayAdInfo adInfo)
+    {
+        Debug.Log("Interstitial ad loaded successfully");
+    }
+
+    void OnInterstitialLoadFailed(LevelPlayAdError error)
+    {
+        Debug.LogWarning($"Interstitial ad failed to load: {error.ErrorMessage}");
+        Invoke(nameof(LoadInterstitial), 30f);
+    }
+
+    void OnInterstitialDisplayed(LevelPlayAdInfo adInfo)
+    {
+        Debug.Log("Interstitial ad displayed");
+    }
+
+    void OnInterstitialDisplayFailed(LevelPlayAdInfo adInfo, LevelPlayAdError error)
+    {
+        Debug.LogError($"Interstitial ad failed to display: {error.ErrorMessage}");
+        LoadInterstitial();
+    }
+
+    void OnInterstitialClicked(LevelPlayAdInfo adInfo)
+    {
+        Debug.Log("Interstitial ad clicked");
+    }
+
+    void OnInterstitialClosed(LevelPlayAdInfo adInfo)
+    {
+        Debug.Log("Interstitial ad closed");
+        LoadInterstitial();
+    }
+
+    void OnInterstitialInfoChanged(LevelPlayAdInfo adInfo)
+    {
+        Debug.Log($"Interstitial ad info changed - network: {adInfo.AdNetwork}, revenue: ${adInfo.Revenue}");
+    }
+
+    #endregion
+
+    bool IsMenuScene(string sceneName)
+    {
+        for (int i = 0; i < menuScenes.Length; i++)
+        {
+            if (menuScenes[i] == sceneName)
+                return true;
+        }
+
+        return false;
+    }
+
+    bool IsGameplayScene(string sceneName)
+    {
+        for (int i = 0; i < gameplayScenes.Length; i++)
+        {
+            if (gameplayScenes[i] == sceneName)
+                return true;
+        }
+
+        return false;
+    }
+}
