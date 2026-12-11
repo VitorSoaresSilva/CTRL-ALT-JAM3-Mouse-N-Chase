@@ -111,6 +111,8 @@ public class GameplayPauseController : MonoBehaviour
         IsPaused = true;
         _timeScaleBeforePause = Time.timeScale > 0f ? Time.timeScale : 1f;
         Time.timeScale = 0f;
+        // timeScale does not stop AudioSources (siren, engine, radio).
+        AudioListener.pause = true;
 
         if (pausePanel != null)
             pausePanel.SetActive(true);
@@ -125,6 +127,7 @@ public class GameplayPauseController : MonoBehaviour
 
         IsPaused = false;
         Time.timeScale = _timeScaleBeforePause > 0f ? _timeScaleBeforePause : 1f;
+        RestoreGameplayAudio();
 
         if (pausePanel != null)
             pausePanel.SetActive(false);
@@ -145,5 +148,16 @@ public class GameplayPauseController : MonoBehaviour
     void ForceUnpauseTime()
     {
         Time.timeScale = 1f;
+        RestoreGameplayAudio();
+    }
+
+    static void RestoreGameplayAudio()
+    {
+        // Entry ads mute the listener themselves and clear it when the ad closes.
+        var ad = Object.FindFirstObjectByType<AdManager>();
+        if (ad != null && ad.IsGameplayEntryAdOpen)
+            return;
+
+        AudioListener.pause = false;
     }
 }

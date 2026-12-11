@@ -48,6 +48,7 @@ public static class SetupAndroidGameplayUx
             DestroyChild(root.transform, "SafeArea");
             DestroyChild(root.transform, "MobileControls");
             DestroyChild(root.transform, "PauseUI");
+            DestroyChild(root.transform, "PausePanel");
 
             var safe = CreateUiObject("SafeArea", root.transform);
             StretchFull(safe.GetComponent<RectTransform>());
@@ -129,13 +130,19 @@ public static class SetupAndroidGameplayUx
 
         var panelGo = CreateUiObject("PausePanel", pauseUi.transform);
         StretchFull(panelGo.GetComponent<RectTransform>());
+        // Dimmer sits on the canvas root so safe-area insets don't leave side gaps.
+        var canvasRoot = parent;
+        while (canvasRoot.parent != null)
+            canvasRoot = canvasRoot.parent;
+        panelGo.transform.SetParent(canvasRoot, false);
+        panelGo.transform.SetAsLastSibling();
         var panelImg = panelGo.GetComponent<Image>();
         panelImg.color = new Color(0f, 0f, 0f, 0.65f);
         panelImg.raycastTarget = true;
         panelGo.SetActive(false);
 
         var resumeGo = CreateMenuButton(panelGo.transform, "ResumeButton", "Resume", new Vector2(0f, 40f));
-        var quitGo = CreateMenuButton(panelGo.transform, "QuitButton", "Hub", new Vector2(0f, -80f));
+        var quitGo = CreateMenuButton(panelGo.transform, "QuitButton", "Exit", new Vector2(0f, -80f));
 
         var controller = pauseUi.AddComponent<GameplayPauseController>();
         var so = new SerializedObject(controller);
