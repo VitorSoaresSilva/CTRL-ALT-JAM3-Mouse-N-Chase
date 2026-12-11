@@ -251,6 +251,7 @@ public class AdManager : MonoBehaviour
         interstitialAd.OnAdInfoChanged += OnInterstitialInfoChanged;
 
         LoadInterstitial();
+        AttachJournalCloseButton();
     }
 
     public void LoadInterstitial()
@@ -315,6 +316,22 @@ public class AdManager : MonoBehaviour
     void OnInterstitialDisplayed(LevelPlayAdInfo adInfo)
     {
         Debug.Log("Interstitial ad displayed");
+        AttachJournalCloseButton();
+    }
+
+    void AttachJournalCloseButton()
+    {
+#if UNITY_EDITOR
+        var behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < behaviours.Length; i++)
+        {
+            var behaviour = behaviours[i];
+            if (behaviour == null || behaviour.GetType().Name != "InterstitialPrefab")
+                continue;
+            if (behaviour.GetComponent<JournalAdCloseButton>() == null)
+                behaviour.gameObject.AddComponent<JournalAdCloseButton>();
+        }
+#endif
     }
 
     void OnInterstitialDisplayFailed(LevelPlayAdInfo adInfo, LevelPlayAdError error)

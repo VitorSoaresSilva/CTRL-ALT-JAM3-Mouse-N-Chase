@@ -121,11 +121,11 @@ public static class SetupAndroidGameplayUx
         pauseRt.anchoredPosition = new Vector2(-24f, -24f);
         pauseRt.sizeDelta = new Vector2(120f, 120f);
         var pauseImg = pauseBtnGo.GetComponent<Image>();
-        pauseImg.color = new Color(0.1f, 0.1f, 0.12f, 0.7f);
         var pauseBtn = pauseBtnGo.AddComponent<Button>();
         pauseBtn.targetGraphic = pauseImg;
         pauseBtn.navigation = new Navigation { mode = Navigation.Mode.None };
-        AddCenteredLabel(pauseBtnGo.transform, "II", 48);
+        StyleJournalButton(pauseImg, pauseBtn);
+        AddCenteredLabel(pauseBtnGo.transform, "II", 48, InkColor, FontStyles.Bold);
 
         var panelGo = CreateUiObject("PausePanel", pauseUi.transform);
         StretchFull(panelGo.GetComponent<RectTransform>());
@@ -157,15 +157,38 @@ public static class SetupAndroidGameplayUx
         rt.anchoredPosition = anchoredPos;
         rt.sizeDelta = new Vector2(420f, 96f);
         var img = go.GetComponent<Image>();
-        img.color = new Color(0.2f, 0.35f, 0.55f, 0.95f);
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
         btn.navigation = new Navigation { mode = Navigation.Mode.None };
-        AddCenteredLabel(go.transform, label, 42);
+        StyleJournalButton(img, btn);
+        AddCenteredLabel(go.transform, label, 42, InkColor, FontStyles.Bold);
         return go;
     }
 
+    static readonly Color PaperColor = new Color(0.7294118f, 0.70980394f, 0.6627451f, 1f);
+    static readonly Color InkColor = new Color(0f, 0f, 0f, 0.7490196f);
+
+    static void StyleJournalButton(Image img, Button btn)
+    {
+        img.color = PaperColor;
+        img.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        img.type = Image.Type.Sliced;
+        var colors = btn.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(0.85f, 0.83f, 0.78f, 1f);
+        colors.pressedColor = new Color(0.65f, 0.63f, 0.58f, 1f);
+        colors.selectedColor = new Color(0.9f, 0.88f, 0.82f, 1f);
+        colors.disabledColor = new Color(0.7f, 0.7f, 0.7f, 0.5f);
+        colors.fadeDuration = 0.2f;
+        btn.colors = colors;
+    }
+
     static void AddCenteredLabel(Transform parent, string text, float size)
+    {
+        AddCenteredLabel(parent, text, size, Color.white, FontStyles.Normal);
+    }
+
+    static void AddCenteredLabel(Transform parent, string text, float size, Color color, FontStyles style)
     {
         var labelGo = CreateUiObject("Label", parent);
         StretchFull(labelGo.GetComponent<RectTransform>());
@@ -174,7 +197,10 @@ public static class SetupAndroidGameplayUx
         tmp.text = text;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.fontSize = size;
-        tmp.color = Color.white;
+        tmp.fontStyle = style;
+        tmp.color = color;
+        tmp.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+            "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
         tmp.raycastTarget = false;
     }
 
