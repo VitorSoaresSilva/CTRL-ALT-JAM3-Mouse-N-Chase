@@ -79,6 +79,8 @@ public class AdManager : MonoBehaviour
         {
             comingFromGameplay = true;
             HideBanner();
+            if (scene.name == "Gameplay")
+                TryShowInterstitial();
             return;
         }
 
