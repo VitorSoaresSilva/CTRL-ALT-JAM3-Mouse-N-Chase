@@ -6,6 +6,9 @@ using PathCreation;
 using PathCreation.Examples;
 using PathCreation.Utility;
 using UnityEngine;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using UnityEngine.InputSystem;
+#endif
 using Random = UnityEngine.Random;
 
 public class PathGenerator : Singleton<PathGenerator>
@@ -65,14 +68,17 @@ public class PathGenerator : Singleton<PathGenerator>
             mult.SetPathGenerator(this);
         }
     }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Space))
+        var keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
         {
             GeneratePath();
             SetPath();
         }
     }
+#endif
 
     public void ResetPath()
     {

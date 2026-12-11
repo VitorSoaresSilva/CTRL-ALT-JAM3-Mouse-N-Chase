@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using UnityEngine.InputSystem;
+#endif
 using Random = UnityEngine.Random;
 
 namespace _Developers.Vitor.RoadsSpawner
@@ -15,14 +18,17 @@ namespace _Developers.Vitor.RoadsSpawner
             SpawnRoads();
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Space))
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
             {
                 UnSpawnRoads();
                 SpawnRoads();
             }
         }
+#endif
 
         private void UnSpawnRoads()
         {
