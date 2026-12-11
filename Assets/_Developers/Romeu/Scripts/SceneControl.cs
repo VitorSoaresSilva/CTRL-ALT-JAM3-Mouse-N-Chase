@@ -70,6 +70,13 @@ public class SceneControl : Singleton<SceneControl>
 
         //if (loadingCanvas != null) loadingCanvas.gameObject.SetActive(false);
 
+        var ads = FindAnyObjectByType<AdManager>();
+        if (ads != null && ads.IsGameplayEntryAdOpen)
+        {
+            while (ads != null && ads.IsGameplayEntryAdOpen)
+                yield return null;
+        }
+
         if (gameplayManager != null)
         {
             SceneControl.instance.ToggleLoading(false);

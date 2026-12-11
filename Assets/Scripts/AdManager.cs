@@ -32,7 +32,11 @@ public class AdManager : MonoBehaviour
     bool comingFromGameplay;
     bool sdkReady;
     bool listeningForScenes;
+    bool pausedListenerForEntryAd;
     float lastInterstitialTime = -9999f;
+    float timeScaleBeforeEntryAd = 1f;
+
+    public bool IsGameplayEntryAdOpen { get; private set; }
 
     void Awake()
     {
@@ -44,6 +48,7 @@ public class AdManager : MonoBehaviour
         if (listeningForScenes)
             SceneManager.sceneLoaded -= OnSceneLoaded;
 
+        ReleaseGameplayEntryHold();
         DestroyBanner();
         DestroyInterstitial();
     }
@@ -80,7 +85,7 @@ public class AdManager : MonoBehaviour
             comingFromGameplay = true;
             HideBanner();
             if (scene.name == "Gameplay")
-                TryShowInterstitial();
+                ShowGameplayEntryInterstitial();
             return;
         }
 
@@ -263,27 +268,75 @@ public class AdManager : MonoBehaviour
         interstitialAd.LoadAd();
     }
 
-    public void TryShowInterstitial()
+    public bool TryShowInterstitial()
+    {
+        if (!CanShowInterstitial())
+            return false;
+
+        Debug.Log("Showing interstitial ad");
+        lastInterstitialTime = Time.unscaledTime;
+        interstitialAd.ShowAd();
+        return true;
+    }
+
+    bool CanShowInterstitial()
     {
         if (interstitialAd == null)
-            return;
+            return false;
 
         float elapsed = Time.unscaledTime - lastInterstitialTime;
         if (elapsed < minSecondsBetweenInterstitials)
         {
             Debug.Log($"Frequency cap: {minSecondsBetweenInterstitials - elapsed:F0}s until next interstitial");
-            return;
+            return false;
         }
 
         if (!interstitialAd.IsAdReady())
         {
             Debug.LogWarning("Interstitial ad is not ready yet");
-            return;
+            return false;
         }
 
+        return true;
+    }
+
+    void ShowGameplayEntryInterstitial()
+    {
+        if (!CanShowInterstitial())
+            return;
+
+        HoldGameplayForEntryAd();
         Debug.Log("Showing interstitial ad");
         lastInterstitialTime = Time.unscaledTime;
         interstitialAd.ShowAd();
+        if (!IsGameplayEntryAdOpen)
+            ReleaseGameplayEntryHold();
+    }
+
+    void HoldGameplayForEntryAd()
+    {
+        IsGameplayEntryAdOpen = true;
+        timeScaleBeforeEntryAd = Time.timeScale > 0f ? Time.timeScale : 1f;
+        Time.timeScale = 0f;
+        if (!AudioListener.pause)
+        {
+            AudioListener.pause = true;
+            pausedListenerForEntryAd = true;
+        }
+    }
+
+    void ReleaseGameplayEntryHold()
+    {
+        if (!IsGameplayEntryAdOpen && !pausedListenerForEntryAd)
+            return;
+
+        IsGameplayEntryAdOpen = false;
+        Time.timeScale = timeScaleBeforeEntryAd > 0f ? timeScaleBeforeEntryAd : 1f;
+        if (pausedListenerForEntryAd)
+        {
+            AudioListener.pause = false;
+            pausedListenerForEntryAd = false;
+        }
     }
 
     void DestroyInterstitial()
@@ -337,6 +390,7 @@ public class AdManager : MonoBehaviour
     void OnInterstitialDisplayFailed(LevelPlayAdInfo adInfo, LevelPlayAdError error)
     {
         Debug.LogError($"Interstitial ad failed to display: {error.ErrorMessage}");
+        ReleaseGameplayEntryHold();
         LoadInterstitial();
     }
 
@@ -348,6 +402,7 @@ public class AdManager : MonoBehaviour
     void OnInterstitialClosed(LevelPlayAdInfo adInfo)
     {
         Debug.Log("Interstitial ad closed");
+        ReleaseGameplayEntryHold();
         LoadInterstitial();
     }
 
