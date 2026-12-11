@@ -1016,10 +1016,10 @@ PlayerSettings:
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
   enableDirectStorage: 0
-  cloudProjectId: b2b8fb01-2eee-4c51-b821-a11346e91c53
+  cloudProjectId: 8deb7a61-9977-4a81-b7f5-f6a1f595550c
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: CTRL-ALT-JAM3-Mouse-N-Chase
+  projectName: Mouse N Chase
   organizationId: fjbgames
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
