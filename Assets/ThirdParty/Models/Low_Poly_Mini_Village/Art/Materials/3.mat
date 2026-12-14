@@ -110,8 +110,10 @@ Material:
     - _Mode: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _QueueControl: 0
     - _QueueOffset: 0
     - _ReceiveShadows: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
     - _Shade: 0.4
     - _Shininess: 0.078125
     - _Smoothness: 0.5
@@ -122,6 +124,7 @@ Material:
     - _Surface: 0
     - _UVSec: 0
     - _WorkflowMode: 1
+    - _WritesColor: 1
     - _ZWrite: 1
     m_Colors:
     - _BaseColor: {r: 0.4455558, g: 0.75251454, b: 0.9044118, a: 1}
@@ -143,4 +146,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  version: 10
+  version: 11

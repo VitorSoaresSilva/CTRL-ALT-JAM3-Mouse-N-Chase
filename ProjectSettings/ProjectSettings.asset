@@ -901,6 +901,7 @@ PlayerSettings:
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
     Android: LEVELPLAY_DEPENDENCIES_INSTALLED;LEVELPLAY_EDM_INSTALLED
+    Standalone: LEVELPLAY_DEPENDENCIES_INSTALLED;LEVELPLAY_EDM_INSTALLED
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:
@@ -1019,7 +1020,7 @@ PlayerSettings:
   cloudProjectId: 8deb7a61-9977-4a81-b7f5-f6a1f595550c
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: Mouse N Chase
+  projectName: Mouse N Chase - Mobile
   organizationId: fjbgames
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
