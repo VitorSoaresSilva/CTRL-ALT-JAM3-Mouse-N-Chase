@@ -30,48 +30,113 @@ namespace _Developers.Vitor
         public float rotationSmoothSpeed = 5f; // Velocidade de suavização da rotação
         private Quaternion targetRotation;
         private Quaternion lastRotation;
+        float targetLane;
+        float leftLane = -3.6f;
+        float rightLane = 3.6f;
+        bool allowLaneChange;
+        float nextLaneChangeTime;
+        Quaternion visualRestRotation = Quaternion.identity;
+        Quaternion movingRestRotation = Quaternion.identity;
+        bool laneConfigured;
+
         void Start() {
-            if (pathCreator != null)
-            {
-                pathCreator.pathUpdated += OnPathChanged;
-            }
+            SubscribePath();
         }
 
         public void Init(PathCreator pathCreatorRef, float initialDistanceTravelled, int direction)
         {
             distanceTravelled = initialDistanceTravelled;
             pathCreator = pathCreatorRef;
+            SubscribePath();
             _direction = direction;
-            float xOffset = Random.Range(minXOffset, maxXOffset);
-            movingPart.transform.localPosition += new Vector3(xOffset, 0, 0);
+            speed *= GameDifficulty.TrafficSpeedScale;
+
+            PlaceOnPath();
 
             if (direction == -1)
             {
-                visual.Rotate(Vector3.up, 180f);
-                movingPart.Rotate(Vector3.up, 180f);
+                if (visual != null)
+                    visual.Rotate(Vector3.up, 180f);
+                if (movingPart != null)
+                    movingPart.Rotate(Vector3.up, 180f);
             }
+
+            if (visual != null)
+                visualRestRotation = visual.localRotation;
+            if (movingPart != null)
+                movingRestRotation = movingPart.localRotation;
+
+            StabilizeVisual();
+        }
+
+        public void ConfigureLane(float laneX, bool canChangeLane, float laneLimit)
+        {
+            targetLane = Mathf.Clamp(laneX, -laneLimit, laneLimit);
+            leftLane = -Mathf.Abs(laneX) < -0.1f ? -Mathf.Abs(laneX) : -3.6f;
+            rightLane = Mathf.Abs(leftLane);
+            if (Mathf.Abs(laneX) < 0.2f)
+            {
+                leftLane = -Mathf.Min(3.6f, laneLimit);
+                rightLane = Mathf.Min(3.6f, laneLimit);
+            }
+            else
+            {
+                leftLane = -Mathf.Min(Mathf.Abs(laneX), laneLimit);
+                rightLane = Mathf.Min(Mathf.Abs(laneX), laneLimit);
+            }
+
+            allowLaneChange = canChangeLane;
+            changeDirection = false;
+            nextLaneChangeTime = Time.time + Random.Range(2.5f, 5f);
+            laneConfigured = true;
+
+            if (movingPart != null)
+            {
+                Vector3 local = movingPart.localPosition;
+                local.x = targetLane;
+                movingPart.localPosition = local;
+            }
+        }
+
+        public float LaneX => movingPart != null ? movingPart.localPosition.x : targetLane;
+
+        void PlaceOnPath()
+        {
+            if (pathCreator == null || pathCreator.path == null)
+                return;
+
+            Vector3 point = pathCreator.path.GetPointAtDistance(distanceTravelled, endOfPathInstruction) + new Vector3(0, yOffset, 0);
+            if (ValidationUtility.IsValidVector3(point))
+                transform.position = point;
+
+            Quaternion rotation = pathCreator.path.GetRotationAtDistance(distanceTravelled, endOfPathInstruction);
+            if (ValidationUtility.IsValidQuaternion(rotation))
+                transform.rotation = rotation;
         }
         
         void FixedUpdate()
         {
-            if (changeDirection)
+            if (laneConfigured)
+                UpdateLane();
+            else if (changeDirection)
             {
                 if (Time.time - lastDirectionChangeTime > changeDirectionInterval)
                 {
                     horizontalInput = Random.Range(-1f, 1f);
                     lastDirectionChangeTime = Time.time;
                 }
-            }
-            if (horizontalInput != 0)
-            {
-                float deltaX = horizontalInput * lateralSpeed * Time.fixedDeltaTime;
-                movingPart.transform.Translate(Vector3.right * deltaX);
 
-                // Limita o movimento lateral
-                Vector3 carPosition = movingPart.transform.localPosition;
-                carPosition.x = Mathf.Clamp(carPosition.x, -lateralLimit, lateralLimit);
-                movingPart.transform.localPosition = carPosition;
+                if (horizontalInput != 0 && movingPart != null)
+                {
+                    float deltaX = horizontalInput * lateralSpeed * Time.fixedDeltaTime;
+                    movingPart.transform.Translate(Vector3.right * deltaX);
+
+                    Vector3 carPosition = movingPart.transform.localPosition;
+                    carPosition.x = Mathf.Clamp(carPosition.x, -lateralLimit, lateralLimit);
+                    movingPart.transform.localPosition = carPosition;
+                }
             }
+
             if (pathCreator != null)
             {
                 distanceTravelled += speed * _direction * Time.fixedDeltaTime;
@@ -102,14 +167,86 @@ namespace _Developers.Vitor
                     return;
                 }
 
-                // Aplicar rotação suave ao invés de rotação instantânea
-                // Isso evita giros bruscos e mantém movimento natural
-                transform.rotation = Quaternion.Lerp(transform.rotation, targetRotation, rotationSmoothSpeed * Time.fixedDeltaTime);
+                transform.rotation = targetRotation;
+                VehicleSpacing.Update(GetHashCode(), distanceTravelled, speed, Mathf.RoundToInt(_direction));
+            }
+
+            StabilizeVisual();
+        }
+
+        void UpdateLane()
+        {
+            if (movingPart == null)
+                return;
+
+            if (allowLaneChange && Time.time >= nextLaneChangeTime)
+            {
+                targetLane = targetLane <= 0f ? rightLane : leftLane;
+                nextLaneChangeTime = Time.time + Random.Range(3.5f, 6.5f);
+            }
+
+            Vector3 local = movingPart.localPosition;
+            local.x = Mathf.MoveTowards(local.x, targetLane, lateralSpeed * Time.fixedDeltaTime);
+            movingPart.localPosition = local;
+        }
+
+        void LateUpdate()
+        {
+            StabilizeVisual();
+        }
+
+        void StabilizeVisual()
+        {
+            if (visual != null)
+            {
+                visual.localRotation = visualRestRotation;
+                Rigidbody body = visual.GetComponent<Rigidbody>();
+                if (body != null)
+                {
+                    if (!body.isKinematic)
+                        body.angularVelocity = Vector3.zero;
+                    body.constraints = RigidbodyConstraints.FreezeRotation;
+                }
+            }
+
+            if (movingPart != null)
+            {
+                movingPart.localRotation = movingRestRotation;
+                Rigidbody body = movingPart.GetComponent<Rigidbody>();
+                if (body != null && !body.isKinematic)
+                    body.angularVelocity = Vector3.zero;
             }
         }
         
+        void SubscribePath()
+        {
+            if (pathCreator == null)
+                return;
+
+            pathCreator.pathUpdated -= OnPathChanged;
+            pathCreator.pathUpdated += OnPathChanged;
+        }
+
+        void UnsubscribePath()
+        {
+            if (pathCreator != null)
+                pathCreator.pathUpdated -= OnPathChanged;
+        }
+
+        void OnDisable()
+        {
+            UnsubscribePath();
+        }
+
+        void OnDestroy()
+        {
+            UnsubscribePath();
+            VehicleSpacing.Unregister(GetHashCode());
+        }
+
         void OnPathChanged() {
-            // distanceTravelled = pathCreator.path.GetClosestDistanceAlongPath(transform.position);
+            if (pathCreator != null && pathCreator.path != null)
+                distanceTravelled = pathCreator.path.GetClosestDistanceAlongPath(transform.position);
         }
     }
 }

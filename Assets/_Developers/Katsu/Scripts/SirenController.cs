@@ -16,22 +16,82 @@ public class SirenController : MonoBehaviour
 
     private bool isClip1Playing = true;
     private float emissionIntensity = 0f;
+    private bool ownsSirenMaterials;
 
     void Start()
     {
         audioSource = GetComponent<AudioSource>();
-        audioSource.spatialBlend = 1f;
-        sirenMaterial.DisableKeyword("_EMISSION");
+        if (audioSource != null)
+            audioSource.spatialBlend = 1f;
+
+        if (sirenMaterial != null)
+        {
+            sirenMaterial = InstanceSharedMaterial(sirenMaterial);
+            sirenMaterial.DisableKeyword("_EMISSION");
+        }
         if (sirenMaterial2 != null) // verifica se o segundo material está definido
         {
+            sirenMaterial2 = InstanceSharedMaterial(sirenMaterial2);
             sirenMaterial2.DisableKeyword("_EMISSION"); // desativar emissão para o novo material
+        }
+        ownsSirenMaterials = true;
+    }
+
+    Material InstanceSharedMaterial(Material source)
+    {
+        Material instance = new Material(source);
+        Renderer[] renderers = transform.root.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null)
+                continue;
+
+            Material[] shared = renderers[i].sharedMaterials;
+            bool changed = false;
+            for (int m = 0; m < shared.Length; m++)
+            {
+                if (shared[m] == source)
+                {
+                    shared[m] = instance;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+                renderers[i].sharedMaterials = shared;
+        }
+
+        return instance;
+    }
+
+    void OnDestroy()
+    {
+        if (!ownsSirenMaterials)
+            return;
+
+        if (sirenMaterial != null)
+        {
+            if (Application.isPlaying)
+                Destroy(sirenMaterial);
+            else
+                DestroyImmediate(sirenMaterial);
+        }
+        if (sirenMaterial2 != null)
+        {
+            if (Application.isPlaying)
+                Destroy(sirenMaterial2);
+            else
+                DestroyImmediate(sirenMaterial2);
         }
     }
     void Update()
     {
+        if (sirenMaterial == null || sirenLight == null)
+            return;
+
         if (activateSiren)
         {
-            if (!audioSource.isPlaying)
+            if (audioSource != null && !audioSource.isPlaying)
             {
                 if (isClip1Playing)
                 {
@@ -93,7 +153,7 @@ public class SirenController : MonoBehaviour
         }
         else
         {
-            if (audioSource.isPlaying)
+            if (audioSource != null && audioSource.isPlaying)
             {
                 audioSource.Stop();
             }

@@ -7,10 +7,11 @@ public class ShieldPowerup : MonoBehaviour
 {
     private PlayerCar playerCar;
     public float duration = 5f;
+    static int shieldGeneration;
 
     void Start()
     {
-        if (playerCar == null) playerCar = FindObjectOfType<PlayerCar>();
+        if (playerCar == null) playerCar = PlayerCar.FindActiveCar();
     }
 
     void OnTriggerEnter(Collider other)
@@ -21,11 +22,11 @@ public class ShieldPowerup : MonoBehaviour
         {
             //Debug.Log("Healing");
             // Acesse o script PlayerCar no objeto do jogador
-            if (playerCar == null) playerCar = FindObjectOfType<PlayerCar>();
+            playerCar = PlayerCar.FindActiveCar();
 
-            if (playerCar != null)
+            if (playerCar != null && playerCar.carDamage != null)
             {
-                DoShield();
+                playerCar.StartCoroutine(DoShield(playerCar, duration));
             }
 
             // Desative o objeto do power-up
@@ -33,10 +34,19 @@ public class ShieldPowerup : MonoBehaviour
         }
     }
 
-    IEnumerator DoShield()
+    static IEnumerator DoShield(PlayerCar target, float shieldDuration)
     {
-        playerCar.carDamage.takeDamage = false;
-        yield return new WaitForSeconds(duration);
-        playerCar.carDamage.takeDamage = true;
+        int generation = ++shieldGeneration;
+        target.carDamage.takeDamage = false;
+        yield return new WaitForSeconds(shieldDuration);
+
+        if (generation != shieldGeneration || target == null || target.carDamage == null)
+            yield break;
+
+        GameplayManager manager = FindFirstObjectByType<GameplayManager>();
+        if (manager != null && manager.isIntroPlaying)
+            yield break;
+
+        target.carDamage.takeDamage = true;
     }
 }

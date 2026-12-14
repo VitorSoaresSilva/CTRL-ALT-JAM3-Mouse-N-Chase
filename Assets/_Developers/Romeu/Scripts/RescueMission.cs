@@ -69,6 +69,8 @@ public class RescueMission : MonoBehaviour
     private float pathRegenGraceUntil;
     private float currentPathGap;
     private PlayerCar playerCar;
+    private bool timerStarted;
+    private bool rescueSpawnFinished;
 
     private enum FollowZone { Safe, Close, Warning, Lost }
     private FollowZone followZone = FollowZone.Safe;
@@ -97,7 +99,11 @@ public class RescueMission : MonoBehaviour
 
     void Start()
     {
+        if (SceneControl.instance != null && SceneControl.instance.currentMission != MissionType.Rescue)
+            return;
+
         enemyInstances.Clear();
+        rescueSpawnFinished = false;
         escorts.Clear();
         capturedEscorts = 0;
         roadblockActive = false;
@@ -112,13 +118,18 @@ public class RescueMission : MonoBehaviour
             gameplayManager = FindObjectOfType<GameplayManager>();
         if (enemySpawner == null)
             enemySpawner = FindObjectOfType<EnemySpawner>();
-        if (playerCar == null)
+        PlayerCar activeCar = PlayerCar.FindActiveCar();
+        if (activeCar != null)
+            playerCar = activeCar;
+        else if (playerCar == null)
             playerCar = FindObjectOfType<PlayerCar>();
 
         lapsToRoadblock = Random.Range(2, 4); // 2 or 3
-        missionTimeLimit = Random.Range(90f, 120f);
+        missionTimeLimit = GameDifficulty.ScaleMissionTime(Random.Range(90f, 120f));
         missionStartTime = Time.time;
         timeRemaining = missionTimeLimit;
+        timerStarted = false;
+        StartCoroutine(BeginTimerAfterIntro());
         alertStopPlayed = false;
         timeOverPlayed = false;
 
@@ -127,9 +138,7 @@ public class RescueMission : MonoBehaviour
             audioSource = gameObject.AddComponent<AudioSource>();
 
         // Sorteia 1 carro da lista (NPCCar2 ou NPCCar3) — nunca os dois
-        EnemyCarFollowPath[] toSpawn = PickSingleHostagePrefab();
-        enemyInstances.AddRange(enemySpawner.SpawnEnemies(toSpawn));
-        SetupSpawnedEnemies();
+        StartCoroutine(SpawnRescueEnemiesWhenAllowed());
         HookPlayerDamage();
 
         if (statusLabelText != null)
@@ -147,10 +156,43 @@ public class RescueMission : MonoBehaviour
         Debug.Log($"[Rescue] Started — timer {missionTimeLimit:F0}s, lapsToRoadblock={lapsToRoadblock}, hostage={(hostageCarrier != null ? hostageCarrier.name : "none")}, escorts={escorts.Count}");
     }
 
+    private IEnumerator SpawnRescueEnemiesWhenAllowed()
+    {
+        yield return GameplayManager.WaitUntilVehicleSpawnAllowed();
+        if (missionEnded)
+            yield break;
+
+        EnemyCarFollowPath[] toSpawn = PickSingleHostagePrefab();
+        if (enemySpawner != null)
+            enemyInstances.AddRange(enemySpawner.SpawnEnemies(toSpawn));
+        SetupSpawnedEnemies();
+        rescueSpawnFinished = true;
+    }
+
+    private IEnumerator BeginTimerAfterIntro()
+    {
+        if (gameplayManager != null)
+        {
+            while (!gameplayManager.isIntroPlaying && !gameplayManager.HasGameplayEnded)
+                yield return null;
+            while (gameplayManager.isIntroPlaying)
+                yield return null;
+        }
+
+        missionStartTime = Time.time;
+        timerStarted = true;
+    }
+
     void Update()
     {
         if (missionEnded)
             return;
+
+        if (!timerStarted)
+        {
+            UpdateTimerDisplay();
+            return;
+        }
 
         timeRemaining = missionTimeLimit - (Time.time - missionStartTime) - timePenaltySeconds;
         UpdateTimerDisplay();
@@ -161,6 +203,9 @@ public class RescueMission : MonoBehaviour
             FailMission("Time limit exceeded");
             return;
         }
+
+        if (!rescueSpawnFinished)
+            return;
 
         if (hostageCarrier == null || !hostageCarrier.gameObject.activeInHierarchy)
         {
@@ -599,9 +644,7 @@ public class RescueMission : MonoBehaviour
             return;
 
         // ~45% a menos de trânsito — missão é de gerenciamento, não de batida
-        int reduced = Mathf.Max(5, Mathf.RoundToInt(trafficSpawner.amountSpawn * 0.55f));
-        Debug.Log($"[Rescue] Traffic reduzido: {trafficSpawner.amountSpawn} -> {reduced}");
-        trafficSpawner.amountSpawn = reduced;
+        trafficSpawner.ReduceAmountForRescue();
     }
 
     private void ActivateMissionHuds(bool activate)
@@ -652,7 +695,7 @@ public class RescueMission : MonoBehaviour
 
     private void ConfigureGlobalSpawnerForRescue()
     {
-        MultipleObjectSpawner globalSpawner = FindObjectOfType<MultipleObjectSpawner>();
+        MultipleObjectSpawner globalSpawner = MultipleObjectSpawner.FindGameplayPowerupSpawner();
         if (globalSpawner == null)
             return;
 

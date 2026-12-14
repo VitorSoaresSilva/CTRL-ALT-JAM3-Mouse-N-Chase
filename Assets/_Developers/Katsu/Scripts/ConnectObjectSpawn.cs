@@ -45,20 +45,33 @@ namespace PathCreation.Examples
                     Quaternion rot = path.GetRotationAtDistance(dst);
                     Vector3 normal = path.GetNormalAtDistance(dst);
 
+                    if (!IsFinite(point) || !IsFinite(normal) || !IsFinite(rot))
+                    {
+                        dst += spacing;
+                        continue;
+                    }
+
                     Vector3 offset = normal * lateralOffset;
 
                     point.y += heightOffset;
 
                     Quaternion rotation = rot * Quaternion.Euler(rotationOffset);
+                    Vector3 spawnA = point + offset;
+                    Vector3 spawnB = point - offset;
+                    if (!IsFinite(spawnA) || !IsFinite(spawnB))
+                    {
+                        dst += spacing;
+                        continue;
+                    }
 
                     //Debug.Log($"point: {point} | rot: {rot} | normal: {normal}");
 
-                    GameObject obj = Instantiate(prefab, point + offset, rotation, holder.transform);
+                    GameObject obj = Instantiate(prefab, spawnA, rotation, holder.transform);
                     obj.transform.localScale = new Vector3(1, 1, 1);
 
                     if (spawnOnBothSides)
                     {
-                        GameObject obj2 = Instantiate(prefab, point - offset, rotation, holder.transform);
+                        GameObject obj2 = Instantiate(prefab, spawnB, rotation, holder.transform);
                         obj2.transform.localScale = new Vector3(1, 1, 1);
                     }
 
@@ -67,12 +80,27 @@ namespace PathCreation.Examples
             }
         }
 
+        static bool IsFinite(Vector3 value)
+        {
+            return !(float.IsNaN(value.x) || float.IsNaN(value.y) || float.IsNaN(value.z)
+                || float.IsInfinity(value.x) || float.IsInfinity(value.y) || float.IsInfinity(value.z));
+        }
+
+        static bool IsFinite(Quaternion value)
+        {
+            return !(float.IsNaN(value.x) || float.IsNaN(value.y) || float.IsNaN(value.z) || float.IsNaN(value.w)
+                || float.IsInfinity(value.x) || float.IsInfinity(value.y) || float.IsInfinity(value.z) || float.IsInfinity(value.w));
+        }
+
         void DestroyObjects()
         {
+            if (holder == null)
+                return;
+
             int numChildren = holder.transform.childCount;
             for (int i = numChildren - 1; i >= 0; i--)
             {
-                DestroyImmediate(holder.transform.GetChild(i).gameObject, false);
+                DestroyImmediate(holder.transform.GetChild(i).gameObject);
             }
         }
 
@@ -84,7 +112,7 @@ namespace PathCreation.Examples
  
         protected override void PathUpdated()
         {
-            if (pathCreator != null)
+            if (pathCreator != null && holder != null)
             {
                 DestroyObjects();
                 Generate();

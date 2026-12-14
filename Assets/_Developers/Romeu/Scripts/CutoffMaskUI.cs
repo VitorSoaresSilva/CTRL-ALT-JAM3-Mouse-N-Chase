@@ -6,13 +6,33 @@ using UnityEngine.Rendering;
 
 public class CutoffMaskUI : Image
 {
+    Material cachedMaterial;
+
     public override Material materialForRendering
     {
         get
         {
-            Material material = new Material(base.materialForRendering);
-            material.SetInt("_StencilComp", (int)CompareFunction.NotEqual);
-            return material;
+            if (cachedMaterial == null)
+            {
+                cachedMaterial = new Material(base.materialForRendering);
+                cachedMaterial.SetInt("_StencilComp", (int)CompareFunction.NotEqual);
+            }
+
+            return cachedMaterial;
         }
+    }
+
+    protected override void OnDestroy()
+    {
+        if (cachedMaterial != null)
+        {
+            if (Application.isPlaying)
+                Destroy(cachedMaterial);
+            else
+                DestroyImmediate(cachedMaterial);
+            cachedMaterial = null;
+        }
+
+        base.OnDestroy();
     }
 }

@@ -40,9 +40,14 @@ namespace _Developers.Vitor
                 return enemies;
             }
 
+            CarFollowPath playerFollow = _pathGenerator.carFollowPath;
+            GameplayManager manager = FindFirstObjectByType<GameplayManager>();
+            if (manager != null && manager.playerCar != null && manager.playerCar.Follow != null)
+                playerFollow = manager.playerCar.Follow;
+
             float playerDistance = 0f;
-            if (_pathGenerator.carFollowPath != null)
-                playerDistance = _pathGenerator.carFollowPath.distanceTravelled;
+            if (playerFollow != null)
+                playerDistance = playerFollow.distanceTravelled;
 
             // Espaçados à frente do player: +50, +120, +190...
             float[] aheadOffsets = { 50f, 120f, 190f, 260f };
@@ -55,6 +60,9 @@ namespace _Developers.Vitor
                     ahead = 50f + i * 70f;
 
                 float spawnPos = playerDistance + ahead;
+                float pathLength = _pathGenerator.pathCreatorInstance.path.length;
+                if (!VehicleSpacing.TryFindFreeDistance(spawnPos, 8f, Mathf.Max(9f, pathLength - 8f), 5f, 1, out spawnPos))
+                    spawnPos = Mathf.Clamp(playerDistance + ahead + i * GameDifficulty.MinimumVehicleSpacing, 8f, Mathf.Max(9f, pathLength - 8f));
                 Vector3 spawnPosition = _pathGenerator.pathCreatorInstance.path.GetPointAtDistance(spawnPos);
 
                 if (!ValidationUtility.IsValidVector3(spawnPosition))
@@ -64,8 +72,9 @@ namespace _Developers.Vitor
                 }
 
                 EnemyCarFollowPath enemyInstance = Instantiate(enemiesToSpawn[i], spawnPosition, Quaternion.identity);
-                enemyInstance.Init(_pathGenerator.carFollowPath, _pathGenerator.pathCreatorInstance, spawnPos);
+                enemyInstance.Init(playerFollow, _pathGenerator.pathCreatorInstance, spawnPos);
                 enemyInstance.pathCreator = _pathGenerator.pathCreatorInstance;
+                VehicleSpacing.Register(enemyInstance.GetHashCode(), spawnPos, enemyInstance.speed, 1);
                 enemies.Add(enemyInstance);
 
                 Debug.Log($"[EnemySpawner] Spawned {enemyInstance.name} at distance {spawnPos:F1}");
@@ -91,8 +100,10 @@ namespace _Developers.Vitor
                 EnemyCarFollowPath enemyInstance = Instantiate(selectedEnemyPrefab, spawnPosition, Quaternion.identity);
 
                 float spawnDist = Random.Range(40f, 100f);
+                VehicleSpacing.TryFindFreeDistance(spawnDist, 20f, 140f, 5f, 1, out spawnDist);
                 enemyInstance.Init(_pathGenerator.carFollowPath, _pathGenerator.pathCreatorInstance, spawnDist);
                 enemyInstance.pathCreator = _pathGenerator.pathCreatorInstance;
+                VehicleSpacing.Register(enemyInstance.GetHashCode(), spawnDist, enemyInstance.speed, 1);
                 enemies.Add(enemyInstance);
             }
 

@@ -45,6 +45,7 @@ public class PursuitMission : MonoBehaviour
 
     // Proteção contra múltiplas chamadas de falha
     public bool IsMissionEnded => missionEnded;
+    private bool timerStarted;
 
     void OnEnable()
     {
@@ -65,6 +66,9 @@ public class PursuitMission : MonoBehaviour
 
     void Start()
     {
+        if (SceneControl.instance != null && SceneControl.instance.currentMission != MissionType.Pursuit)
+            return;
+
         enemyInstances.Clear();
 
         if (gameplayManager == null)
@@ -77,9 +81,11 @@ public class PursuitMission : MonoBehaviour
         }
 
         // Randomizar tempo limite: 120-180 segundos (2-3 minutos)
-        missionTimeLimit = Random.Range(120f, 180f);
+        missionTimeLimit = GameDifficulty.ScaleMissionTime(Random.Range(120f, 180f));
         missionStartTime = Time.time;
         timeRemaining = missionTimeLimit;
+        timerStarted = false;
+        StartCoroutine(BeginTimerAfterIntro());
         alertStopPlayed = false;
 
         audioSource = GetComponent<AudioSource>();
@@ -88,10 +94,26 @@ public class PursuitMission : MonoBehaviour
 
         Debug.Log($"PursuitMission started - Time limit: {missionTimeLimit:F1}s");
 
+        UpdateEnemiesStatusDisplay();
+        ActivateMissionHuds(true);
+        StartCoroutine(SpawnPursuitEnemiesWhenAllowed());
+
+        StartCoroutine(EnsurePursuitSpeedPowerUpSpawning());
+    }
+
+    private IEnumerator SpawnPursuitEnemiesWhenAllowed()
+    {
+        yield return GameplayManager.WaitUntilVehicleSpawnAllowed();
+        if (missionEnded || enemySpawner == null)
+            yield break;
+
         enemyInstances.AddRange(enemySpawner.SpawnEnemies(enemies));
 
         foreach (EnemyCarFollowPath enemy in enemyInstances)
         {
+            if (enemy == null || enemy.damage == null)
+                continue;
+
             int hits = 0;
             enemy.damage.onDamage += () =>
             {
@@ -120,15 +142,32 @@ public class PursuitMission : MonoBehaviour
         }
 
         UpdateEnemiesStatusDisplay();
-        ActivateMissionHuds(true);
+    }
 
-        StartCoroutine(EnsurePursuitSpeedPowerUpSpawning());
+    private IEnumerator BeginTimerAfterIntro()
+    {
+        if (gameplayManager != null)
+        {
+            while (!gameplayManager.isIntroPlaying && !gameplayManager.HasGameplayEnded)
+                yield return null;
+            while (gameplayManager.isIntroPlaying)
+                yield return null;
+        }
+
+        missionStartTime = Time.time;
+        timerStarted = true;
     }
 
     void Update()
     {
         if (missionEnded)
             return;
+
+        if (!timerStarted)
+        {
+            UpdateTimerDisplay();
+            return;
+        }
 
         timeRemaining = missionTimeLimit - (Time.time - missionStartTime);
         UpdateTimerDisplay();
@@ -187,7 +226,7 @@ public class PursuitMission : MonoBehaviour
 
     private void ConfigureGlobalSpawnerForPursuit()
     {
-        MultipleObjectSpawner globalSpawner = FindObjectOfType<MultipleObjectSpawner>();
+        MultipleObjectSpawner globalSpawner = MultipleObjectSpawner.FindGameplayPowerupSpawner();
         if (globalSpawner == null) return;
 
         // Remove só SpeedPowerUp acumulativo; mantém Vida/Shield no path

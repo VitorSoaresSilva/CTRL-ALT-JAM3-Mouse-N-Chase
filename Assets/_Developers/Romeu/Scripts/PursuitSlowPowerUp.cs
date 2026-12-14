@@ -18,7 +18,7 @@ public class PursuitSlowPowerUp : MonoBehaviour
     void Start()
     {
         if (playerCar == null)
-            playerCar = FindObjectOfType<PlayerCar>();
+            playerCar = PlayerCar.FindActiveCar();
 
         if (visualPrefab != null && transform.Find("SlowVfx") == null)
         {
@@ -36,7 +36,7 @@ public class PursuitSlowPowerUp : MonoBehaviour
             return;
 
         if (playerCar == null)
-            playerCar = FindObjectOfType<PlayerCar>();
+            playerCar = PlayerCar.FindActiveCar();
 
         if (playerCar != null && playerCar.Follow != null)
         {

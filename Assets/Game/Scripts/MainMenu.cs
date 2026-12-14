@@ -24,6 +24,7 @@ public class MainMenu : MonoBehaviour
     public float fadeInDuration = 2.0f;
     [Range(0, 1)] public float Volume = 1f;
     private int currentAudioIndex = 0;
+    private bool sceneLoadInProgress;
 
     [Header("Background Image")]
     [SerializeField] private Image backgroundImage;
@@ -388,6 +389,10 @@ public class MainMenu : MonoBehaviour
 
     public void StartGame()
     {
+        if (sceneLoadInProgress)
+            return;
+
+        sceneLoadInProgress = true;
         Debug.Log("OnStartButton was called.");
         StartCoroutine(FadeOutAndLoadScene(sceneName));
     }
@@ -430,18 +435,29 @@ public class MainMenu : MonoBehaviour
     // Called by Start Game button
     public void ChangeScene(string scene)
     {
+        if (sceneLoadInProgress)
+            return;
+
+        sceneLoadInProgress = true;
         StartCoroutine(FadeOutAndLoadScene(scene));
     }
 
     // Called by mission buttons
     public void ChangeToRandomScene(UIButton MissionBtn)
     {
+        if (sceneLoadInProgress || MissionBtn == null)
+            return;
+
+        sceneLoadInProgress = true;
         StartCoroutine(FadeAndLoadBiome(MissionBtn.missionType));
     }
 
     #region Private Methods
     private IEnumerator FadeOutAndLoadScene(string scene)
     {
+        if (SceneControl.instance == null)
+            sceneLoadInProgress = false;
+
         if (SceneControl.instance != null)
         {
             SceneControl.instance.ToggleLoading(true);
@@ -455,6 +471,9 @@ public class MainMenu : MonoBehaviour
 
     private IEnumerator FadeAndLoadBiome(MissionType missionType)
     {
+        if (SceneControl.instance == null)
+            sceneLoadInProgress = false;
+
         if (SceneControl.instance != null)
         {
             SceneControl.instance.ToggleLoading(true);

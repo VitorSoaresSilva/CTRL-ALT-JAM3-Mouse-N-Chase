@@ -32,8 +32,21 @@ public class CarPathControl : MonoBehaviour
         if (PathCreator != null)
         {
             // Subscribed to the pathUpdated event so that we're notified if the path changes during the game
+            PathCreator.pathUpdated -= OnPathChanged;
             PathCreator.pathUpdated += OnPathChanged;
         }
+    }
+
+    void OnDisable()
+    {
+        if (PathCreator != null)
+            PathCreator.pathUpdated -= OnPathChanged;
+    }
+
+    void OnDestroy()
+    {
+        if (PathCreator != null)
+            PathCreator.pathUpdated -= OnPathChanged;
     }
 
     void Update()

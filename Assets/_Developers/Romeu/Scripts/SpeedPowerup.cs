@@ -18,10 +18,13 @@ public class SpeedPowerUp : MonoBehaviour
 
     // Referência para rastrear boosts ativos
     private static Coroutine activeBoostCoroutine = null;
+    private static PlayerCar boostHost;
+    private static float storedOriginalSpeed;
+    private static bool boostActive;
 
     void Start()
     {
-        if (playerCar == null) playerCar = FindObjectOfType<PlayerCar>();
+        if (playerCar == null) playerCar = PlayerCar.FindActiveCar();
         //enemies.Clear();
         //enemies.AddRange(FindObjectsByType<EnemyCarFollowPath>(FindObjectsSortMode.None));
     }
@@ -32,10 +35,10 @@ public class SpeedPowerUp : MonoBehaviour
         if (other.gameObject.CompareTag("Player"))
         {
             // Acesse o script PlayerCar no objeto do jogador
-            if (playerCar == null) playerCar = FindObjectOfType<PlayerCar>();
+            playerCar = PlayerCar.FindActiveCar();
 
             // Se o PlayerCar script existir no objeto do jogador
-            if (playerCar != null)
+            if (playerCar != null && playerCar.Follow != null)
             {
                 // Calcular velocidade do boost com bônus progressivo
                 float currentBoost = speedBoost;
@@ -50,12 +53,18 @@ public class SpeedPowerUp : MonoBehaviour
                 originalSpeed = playerCar.Follow.speed;
 
                 // Parar boost anterior se houver
-                if (activeBoostCoroutine != null)
+                if (activeBoostCoroutine != null && boostHost != null)
                 {
-                    StopCoroutine(activeBoostCoroutine);
+                    boostHost.StopCoroutine(activeBoostCoroutine);
+                    activeBoostCoroutine = null;
                 }
 
-                activeBoostCoroutine = StartCoroutine(SpeedBoost(playerCar, currentBoost));
+                if (!boostActive)
+                    storedOriginalSpeed = originalSpeed;
+                boostActive = true;
+                boostHost = playerCar;
+
+                activeBoostCoroutine = playerCar.StartCoroutine(SpeedBoost(playerCar, currentBoost, duration));
                 speedPowerUpCollectCount++;
 
                 // Adicionar pontos por pegar o powerup
@@ -71,24 +80,36 @@ public class SpeedPowerUp : MonoBehaviour
         }
     }
 
-    IEnumerator SpeedBoost(PlayerCar playerCar, float boostAmount)
+    static IEnumerator SpeedBoost(PlayerCar target, float boostAmount, float boostDuration)
     {
         // Aumente a velocidade do jogador
-        playerCar.Follow.speed = boostAmount;
+        target.Follow.speed = boostAmount;
 
         // Espere pela duração do power-up
-        yield return new WaitForSeconds(duration);
+        yield return new WaitForSeconds(boostDuration);
 
         // Restaure a velocidade original do jogador
-        playerCar.Follow.speed = originalSpeed;
+        if (target != null && target.Follow != null)
+            target.Follow.speed = storedOriginalSpeed;
 
+        boostActive = false;
         activeBoostCoroutine = null;
+        boostHost = null;
     }
 
     // Método estático para resetar contador entre fases
     public static void ResetSpeedPowerUpCounter()
     {
         speedPowerUpCollectCount = 0;
+        if (activeBoostCoroutine != null && boostHost != null)
+            boostHost.StopCoroutine(activeBoostCoroutine);
+
+        if (boostActive && boostHost != null && boostHost.Follow != null)
+            boostHost.Follow.speed = storedOriginalSpeed;
+
+        activeBoostCoroutine = null;
+        boostHost = null;
+        boostActive = false;
     }
 
     // Método estático para obter o contador de coletas

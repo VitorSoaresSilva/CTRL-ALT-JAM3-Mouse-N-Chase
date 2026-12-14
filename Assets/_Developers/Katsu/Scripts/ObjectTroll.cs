@@ -31,6 +31,9 @@ public class ObjectTroll : MonoBehaviour
 
     IEnumerator LoopAtivarDesativar()
     {
+        if (help == null)
+            yield break;
+
         while (true) // Loop infinito
         {
             help.SetActive(true); // Ativa o objeto

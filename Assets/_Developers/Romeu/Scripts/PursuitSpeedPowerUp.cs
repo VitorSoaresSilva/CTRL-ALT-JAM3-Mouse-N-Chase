@@ -18,7 +18,7 @@ public class PursuitSpeedPowerUp : MonoBehaviour
     void Start()
     {
         if (playerCar == null)
-            playerCar = FindObjectOfType<PlayerCar>();
+            playerCar = PlayerCar.FindActiveCar();
 
         for (int i = 0; i < transform.childCount; i++)
             transform.GetChild(i).gameObject.SetActive(false);
@@ -42,7 +42,7 @@ public class PursuitSpeedPowerUp : MonoBehaviour
             return;
 
         if (playerCar == null)
-            playerCar = FindObjectOfType<PlayerCar>();
+            playerCar = PlayerCar.FindActiveCar();
 
         if (playerCar != null && playerCar.Follow != null)
         {

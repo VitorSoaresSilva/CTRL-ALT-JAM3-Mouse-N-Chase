@@ -38,7 +38,30 @@ public class GameplayManager : MonoBehaviour
     public float lapsToFail = 5;
     public float currentLap = 0;
     public bool isIntroPlaying = false;
+    public bool isIntroAudioPlaying = false;
+    public bool introAudioFinished = false;
+    public bool cameraCurveStarted = false;
     public bool isChaoticTraffic { get; private set; } = false;
+
+    public bool CanSpawnVehicles => introAudioFinished && !isIntroAudioPlaying && (RadioAudio == null || !RadioAudio.isPlaying);
+
+    public static System.Collections.IEnumerator WaitUntilVehicleSpawnAllowed()
+    {
+        GameplayManager manager = Object.FindFirstObjectByType<GameplayManager>();
+        if (manager == null)
+            yield break;
+
+        float timeout = 30f;
+        while (manager != null && !manager.HasGameplayEnded && !manager.isIntroPlaying && timeout > 0f)
+        {
+            timeout -= Time.deltaTime;
+            yield return null;
+            manager = Object.FindFirstObjectByType<GameplayManager>();
+        }
+
+        while (manager != null && !manager.HasGameplayEnded && !manager.CanSpawnVehicles)
+            yield return null;
+    }
 
     // Prote��o contra GameOver m�ltiplo
     private bool gameplayEnded = false;
@@ -153,7 +176,17 @@ public class GameplayManager : MonoBehaviour
     {
         //Debug.Log("Starting gameplay");
         EnsureSinglePlayerCarActive(activateSelected: true);
+        if (cameraControl == null || playerCar == null || playerCar.Follow == null || playerCar.carDamage == null)
+        {
+            Debug.LogError("[GameplayManager] StartGameplay missing camera or player references.");
+            return;
+        }
         isIntroPlaying = true;
+        isIntroAudioPlaying = false;
+        introAudioFinished = false;
+        cameraCurveStarted = false;
+        GameDifficulty.Load();
+        _Developers.Vitor.VehicleSpacing.Clear();
 
         InitializeChaoticTraffic();
 
@@ -197,12 +230,28 @@ public class GameplayManager : MonoBehaviour
         {
             yield return new WaitForSeconds(1f);
 
-            if (RadioAudio != null)
+            if (RadioAudio != null && RadioAudio.clip != null)
+            {
+                isIntroAudioPlaying = true;
                 RadioAudio.Play();
+                while (RadioAudio != null && RadioAudio.isPlaying)
+                    yield return null;
+                isIntroAudioPlaying = false;
+            }
+            else
+            {
+                yield return new WaitForSeconds(StartSceneTime);
+            }
 
-            yield return new WaitForSeconds(StartSceneTime);
+            introAudioFinished = true;
 
-            // volta a camera a posi��o original
+            // Give spawners one moment after audio and before the camera curve.
+            yield return null;
+            yield return null;
+
+            cameraCurveStarted = true;
+
+            // volta a camera a posição original
             playerCar.Siren.activateSiren = true;
             while(Mathf.Abs(cameraControl.FollowDistance - followDist) > 0.2f)
             {
@@ -213,7 +262,8 @@ public class GameplayManager : MonoBehaviour
             }
 
             cameraControl.FollowDistance = followDist;
-            playerCar.carDamage.takeDamage = true;
+            if (playerCar != null && playerCar.carDamage != null)
+                playerCar.carDamage.takeDamage = true;
             isIntroPlaying = false;
         }
     }
@@ -221,16 +271,18 @@ public class GameplayManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        HealthSlider.value = playerCar.carDamage.health / 100;
-        pointsValueText.text = CareerPoints.instance.Points.ToString();
+        if (playerCar == null || playerCar.carDamage == null)
+            return;
 
-        if (playerCar != null)
+        if (HealthSlider != null)
+            HealthSlider.value = playerCar.carDamage.health / 100;
+        if (pointsValueText != null && CareerPoints.instance != null)
+            pointsValueText.text = CareerPoints.instance.Points.ToString();
+
+        if (CareerPoints.instance != null && CareerPoints.instance.Points <= 0 && SceneControl.instance != null)
         {
-            if(CareerPoints.instance.Points <= 0)
-            {
-                CareerPoints.instance.Save();
-                SceneControl.instance.ChangeScene("GameOver");
-            }
+            CareerPoints.instance.Save();
+            SceneControl.instance.ChangeScene("GameOver");
         }
 
         if(playerCar.carDamage.health <= 0 || currentLap > lapsToFail)
@@ -261,7 +313,11 @@ public class GameplayManager : MonoBehaviour
         if (CareerPoints.instance != null)
         {
             if(success) CareerPoints.instance.CompleteMission(SceneControl.instance.currentMission);
-            else CareerPoints.instance.RemovePoints(250);
+            else
+            {
+                CareerPoints.instance.RemovePoints(250);
+                CareerPoints.instance.Save();
+            }
         }
 
         // Limpar recursos ANTES de iniciar a coroutine de saida

@@ -26,6 +26,43 @@ public class MultipleObjectSpawner : PathSceneTool
 
     const float minSpacing = .1f;
 
+    public static MultipleObjectSpawner FindGameplayPowerupSpawner()
+    {
+        MultipleObjectSpawner[] spawners = FindObjectsByType<MultipleObjectSpawner>(FindObjectsSortMode.None);
+        MultipleObjectSpawner named = null;
+        MultipleObjectSpawner withPickup = null;
+
+        for (int i = 0; i < spawners.Length; i++)
+        {
+            MultipleObjectSpawner spawner = spawners[i];
+            if (spawner == null)
+                continue;
+
+            if (spawner.gameObject.name == "Spawner Powerup")
+                named = spawner;
+
+            if (spawner.prefabs == null)
+                continue;
+
+            for (int p = 0; p < spawner.prefabs.Length; p++)
+            {
+                GameObject prefab = spawner.prefabs[p];
+                if (prefab == null)
+                    continue;
+
+                if (prefab.GetComponent<SpeedPowerUp>() != null
+                    || prefab.GetComponent<HealthPowerup>() != null
+                    || prefab.GetComponent<ShieldPowerup>() != null)
+                {
+                    withPickup = spawner;
+                    break;
+                }
+            }
+        }
+
+        return named != null ? named : withPickup;
+    }
+
     public void SetPathGenerator(PathGenerator pathGen)
     {
         pathGenerator = pathGen;
@@ -57,6 +94,13 @@ public class MultipleObjectSpawner : PathSceneTool
                 Quaternion rot = path.GetRotationAtDistance(dst);
                 Vector3 normal = path.GetNormalAtDistance(dst);
 
+                if (!IsFinite(point) || !IsFinite(normal) || !IsFinite(rot))
+                {
+                    dst += spacing;
+                    spawnCount++;
+                    continue;
+                }
+
                 Vector3 offset = normal * lateralOffset;
 
                 // Use a altura do prefab se disponível, caso contrário use a altura geral
@@ -70,7 +114,16 @@ public class MultipleObjectSpawner : PathSceneTool
                     Quaternion rotation = rot * Quaternion.Euler(currentRotationOffset);
 
                     // Instancie o prefab atual da matriz
-                    GameObject obj = Instantiate(prefabs[prefabIndex], point + offset, rotation, holder.transform);
+                    Vector3 spawnA = point + offset;
+                    Vector3 spawnB = point - offset;
+                    if (!IsFinite(spawnA) || !IsFinite(spawnB) || prefabs[prefabIndex] == null)
+                    {
+                        dst += alternateDistance ? alternateDistanceValue : spacing;
+                        spawnCount++;
+                        continue;
+                    }
+
+                    GameObject obj = Instantiate(prefabs[prefabIndex], spawnA, rotation, holder.transform);
                     obj.transform.localScale = useCustomScale ? customScale : new Vector3(1, 1, 1);
 
                     if (spawnOnBothSides)
@@ -84,7 +137,7 @@ public class MultipleObjectSpawner : PathSceneTool
 
                         Quaternion otherSideRotation = rot * Quaternion.Euler(otherSideRotationOffset);
 
-                        GameObject obj2 = Instantiate(prefabs[prefabIndex], point - offset, otherSideRotation, holder.transform);
+                        GameObject obj2 = Instantiate(prefabs[prefabIndex], spawnB, otherSideRotation, holder.transform);
                         obj2.transform.localScale = useCustomScale ? customScale : new Vector3(1, 1, 1);
                     }
 
@@ -112,14 +165,29 @@ public class MultipleObjectSpawner : PathSceneTool
         }
     }
 
+    static bool IsFinite(Vector3 value)
+    {
+        return !(float.IsNaN(value.x) || float.IsNaN(value.y) || float.IsNaN(value.z)
+            || float.IsInfinity(value.x) || float.IsInfinity(value.y) || float.IsInfinity(value.z));
+    }
+
+    static bool IsFinite(Quaternion value)
+    {
+        return !(float.IsNaN(value.x) || float.IsNaN(value.y) || float.IsNaN(value.z) || float.IsNaN(value.w)
+            || float.IsInfinity(value.x) || float.IsInfinity(value.y) || float.IsInfinity(value.z) || float.IsInfinity(value.w));
+    }
+
     void DestroyObjects()
     {
+        if (holder == null)
+            return;
+
         //Debug.Log("Destroying objs");
-        int numChildren = holder.transform.childCount;
-        for (int i = numChildren - 1; i >= 0; i--)
-        {
-            DestroyImmediate(holder.transform.GetChild(i).gameObject, false);
-        }
+            int numChildren = holder.transform.childCount;
+            for (int i = numChildren - 1; i >= 0; i--)
+            {
+                DestroyImmediate(holder.transform.GetChild(i).gameObject);
+            }
     }
     
     //protected override void OnDestroy()
@@ -131,7 +199,7 @@ public class MultipleObjectSpawner : PathSceneTool
 
     protected override void PathUpdated()
     {
-        if (pathCreator != null)
+        if (pathCreator != null && holder != null)
         {
             DestroyObjects();
             Generate();

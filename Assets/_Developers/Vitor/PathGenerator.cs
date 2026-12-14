@@ -55,8 +55,12 @@ public class PathGenerator : Singleton<PathGenerator>
         _roadMeshCreator = pathCreatorInstance.GetComponent<RoadMeshCreator>();
         GeneratePath();
         SetPath();
-        carFollowPath.SetPathCreator(pathCreatorInstance);
-        carFollowPath.enabled = true;
+        BindActivePlayerFollow();
+        if (carFollowPath != null)
+        {
+            carFollowPath.SetPathCreator(pathCreatorInstance);
+            carFollowPath.enabled = true;
+        }
 
         foreach(ConnectObjectSpawn con in connectObjectSpawns)
         {
@@ -84,6 +88,13 @@ public class PathGenerator : Singleton<PathGenerator>
     {
         GeneratePath();
         SetPath();
+    }
+
+    void BindActivePlayerFollow()
+    {
+        GameplayManager manager = FindFirstObjectByType<GameplayManager>();
+        if (manager != null && manager.playerCar != null && manager.playerCar.Follow != null)
+            carFollowPath = manager.playerCar.Follow;
     }
 
     void GeneratePath()
@@ -183,7 +194,9 @@ public class PathGenerator : Singleton<PathGenerator>
         // Pequeno delay para garantir que a mesh foi criada antes de marcar como pronta
         StartCoroutine(MarkMeshReady());
 
-        carFollowPath.ResetPosition();
+        BindActivePlayerFollow();
+        if (carFollowPath != null)
+            carFollowPath.ResetPosition();
 
         if(tunnelPrefab != null)
         {
@@ -193,15 +206,47 @@ public class PathGenerator : Singleton<PathGenerator>
                 startTunnel = Instantiate(tunnelPrefab, path.GetPointAtDistance(path.length -1, EndOfPathInstruction.Stop), Quaternion.identity);
             else startTunnel.transform.position = path.GetPointAtDistance(path.length - 1, EndOfPathInstruction.Stop);
 
-            startTunnel.transform.rotation = Quaternion.Euler(0, path.GetRotationAtDistance(path.length - 1, EndOfPathInstruction.Stop).eulerAngles.y, 0);
+            AlignTunnel(startTunnel, path.GetPointAtDistance(path.length - 1, EndOfPathInstruction.Stop), path.GetRotationAtDistance(path.length - 1, EndOfPathInstruction.Stop));
 
             // Instancia tunel no inicio do caminho
             if(endTunnel == null)
                 endTunnel = Instantiate(tunnelPrefab, path.GetPointAtDistance(0, EndOfPathInstruction.Stop), Quaternion.identity);
             else endTunnel.transform.position = path.GetPointAtDistance(0, EndOfPathInstruction.Stop);
 
-            endTunnel.transform.rotation = Quaternion.Euler(0, path.GetRotationAtDistance(0, EndOfPathInstruction.Stop).eulerAngles.y, 0);
+            AlignTunnel(endTunnel, path.GetPointAtDistance(0, EndOfPathInstruction.Stop), path.GetRotationAtDistance(0, EndOfPathInstruction.Stop));
         }
+    }
+
+    void AlignTunnel(GameObject tunnel, Vector3 pathPoint, Quaternion pathRotation)
+    {
+        if (tunnel == null)
+            return;
+
+        if (!ValidationUtility.IsValidVector3(pathPoint) || !ValidationUtility.IsValidQuaternion(pathRotation))
+            return;
+
+        Vector3 euler = pathRotation.eulerAngles;
+        tunnel.transform.SetPositionAndRotation(pathPoint, Quaternion.Euler(0f, euler.y, 0f));
+
+        Renderer[] renderers = tunnel.GetComponentsInChildren<Renderer>();
+        if (renderers == null || renderers.Length == 0)
+            return;
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            if (renderers[i] != null)
+                bounds.Encapsulate(renderers[i].bounds);
+        }
+
+        Vector3 center = bounds.center;
+        if (!ValidationUtility.IsValidVector3(center))
+            return;
+
+        Vector3 delta = pathPoint - center;
+        delta.y = pathPoint.y - bounds.min.y;
+        if (ValidationUtility.IsValidVector3(delta) && delta.magnitude < 40f)
+            tunnel.transform.position += delta;
     }
 
     /// <summary>

@@ -58,6 +58,15 @@ public class CameraControl : MonoBehaviour
         Follow = target;
     }
 
+    public void SnapToTarget()
+    {
+        if (Follow != null)
+            transform.position = Follow.position - Follow.forward * FollowDistance + Vector3.up * FollowHeight;
+
+        if (LookAt != null)
+            transform.LookAt(LookAt.position + lookOffset);
+    }
+
     void Update()
     {
         // ESC grayscale toggle is desktop-only; mobile uses pause/back instead.

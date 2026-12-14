@@ -25,6 +25,9 @@ public class EnemyDamage : MonoBehaviour
 
     private int hitCount = 0;
     public int HitCount => hitCount;
+    private float damageCooldown = 0.3f;
+    private float lastDamageTime = -999f;
+    private bool dieInvoked;
 
     private AudioSource audioSource;
     private Transform visualRoot;
@@ -53,6 +56,10 @@ public class EnemyDamage : MonoBehaviour
 
         if (ignorePlayerRamming)
             return;
+
+        if (Time.time - lastDamageTime < damageCooldown)
+            return;
+        lastDamageTime = Time.time;
 
         SpawnHitImpactVfx(collision);
         PlayHitFeedback();
@@ -92,8 +99,9 @@ public class EnemyDamage : MonoBehaviour
         hitCount++;
         onDamage?.Invoke();
 
-        if (hitCount >= maxHits)
+        if (hitCount >= maxHits && !dieInvoked)
         {
+            dieInvoked = true;
             if (dieParticle != null) dieParticle.SetActive(true);
             onDie?.Invoke();
         }

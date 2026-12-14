@@ -15,7 +15,28 @@ public class PlayerCar : MonoBehaviour
     [SerializeField] private GameObject SlotObject;
     [SerializeField] private GameObject BumperObject;
 
+    public static PlayerCar FindActiveCar()
+    {
+        GameplayManager manager = FindFirstObjectByType<GameplayManager>();
+        if (manager != null && manager.playerCar != null)
+            return manager.playerCar;
 
+        PlayerCar[] cars = FindObjectsByType<PlayerCar>(FindObjectsSortMode.None);
+        for (int i = 0; i < cars.Length; i++)
+        {
+            if (cars[i] != null && cars[i].isActiveAndEnabled)
+                return cars[i];
+        }
+
+        return FindFirstObjectByType<PlayerCar>();
+    }
+
+    void Awake()
+    {
+        // Match the default car: damage stays off until the intro ends.
+        if (carDamage != null)
+            carDamage.takeDamage = false;
+    }
 
     void Start()
     {
@@ -29,6 +50,10 @@ public class PlayerCar : MonoBehaviour
                 // Adicionar saúde permanentemente ao desbloquear
                 if (CareerPoints.instance.ShieldUnlockedPermanent)
                     carDamage.health += 10;
+            }
+            else if (ShieldObject == null && CareerPoints.instance.ShieldUnlocked && CareerPoints.instance.ShieldUnlockedPermanent)
+            {
+                carDamage.health += 10;
             }
 
             // Bumper Upgrade

@@ -16,14 +16,19 @@ public class WheelController : MonoBehaviour
 
     void OnEnable()
     {
-        turnLeftAction.action.Enable();
-        turnRightAction.action.Enable();
+        if (turnLeftAction.action != null)
+            turnLeftAction.action.Enable();
+        if (turnRightAction.action != null)
+            turnRightAction.action.Enable();
     }
 
     void OnDisable()
     {
-        turnLeftAction.action.Disable();
-        turnRightAction.action.Disable();
+        if (currentSkidEffect != null)
+        {
+            Destroy(currentSkidEffect);
+            currentSkidEffect = null;
+        }
     }
 
     void Update()
@@ -57,6 +62,9 @@ public class WheelController : MonoBehaviour
     void StartSkidEffect()
     {
         // Cria o efeito de derrapagem atrás do pneu
+        if (skidEffectPrefab == null)
+            return;
+
         Vector3 spawnPosition = transform.position - transform.forward;
         currentSkidEffect = Instantiate(skidEffectPrefab, spawnPosition, Quaternion.identity);
 

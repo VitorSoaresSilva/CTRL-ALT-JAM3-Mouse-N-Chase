@@ -84,25 +84,31 @@ namespace PathCreation {
                 // Calculate normals
                 if (space == PathSpace.xyz) {
                     if (i == 0) {
-                        localNormals[0] = Vector3.Cross (lastRotationAxis, pathSplitData.tangents[0]).normalized;
+                        localNormals[0] = SafeNormal (Vector3.Cross (lastRotationAxis, pathSplitData.tangents[0]), Vector3.up, pathSplitData.tangents[0]);
                     } else {
                         // First reflection
                         Vector3 offset = (localPoints[i] - localPoints[i - 1]);
                         float sqrDst = offset.sqrMagnitude;
-                        Vector3 r = lastRotationAxis - offset * 2 / sqrDst * Vector3.Dot (offset, lastRotationAxis);
-                        Vector3 t = localTangents[i - 1] - offset * 2 / sqrDst * Vector3.Dot (offset, localTangents[i - 1]);
+                        Vector3 previousNormal = localNormals[i - 1];
+                        if (sqrDst < 0.0000001f || !IsFinite (previousNormal) || !IsFinite (lastRotationAxis)) {
+                            localNormals[i] = SafeNormal (previousNormal, Vector3.up, pathSplitData.tangents[i]);
+                        } else {
+                            Vector3 r = lastRotationAxis - offset * 2 / sqrDst * Vector3.Dot (offset, lastRotationAxis);
+                            Vector3 t = localTangents[i - 1] - offset * 2 / sqrDst * Vector3.Dot (offset, localTangents[i - 1]);
 
-                        // Second reflection
-                        Vector3 v2 = localTangents[i] - t;
-                        float c2 = Vector3.Dot (v2, v2);
+                            // Second reflection
+                            Vector3 v2 = localTangents[i] - t;
+                            float c2 = Vector3.Dot (v2, v2);
+                            Vector3 finalRot = c2 < 0.0000001f ? r : r - v2 * 2 / c2 * Vector3.Dot (v2, r);
+                            if (!IsFinite (finalRot) || finalRot.sqrMagnitude < 0.0000001f)
+                                finalRot = IsFinite (lastRotationAxis) && lastRotationAxis.sqrMagnitude > 0.0000001f ? lastRotationAxis : Vector3.up;
 
-                        Vector3 finalRot = r - v2 * 2 / c2 * Vector3.Dot (v2, r);
-                        Vector3 n = Vector3.Cross (finalRot, localTangents[i]).normalized;
-                        localNormals[i] = n;
-                        lastRotationAxis = finalRot;
+                            localNormals[i] = SafeNormal (Vector3.Cross (finalRot, localTangents[i]), previousNormal, pathSplitData.tangents[i]);
+                            lastRotationAxis = finalRot;
+                        }
                     }
                 } else {
-                    localNormals[i] = Vector3.Cross (localTangents[i], up) * ((bezierPath.FlipNormals) ? 1 : -1);
+                    localNormals[i] = SafeNormal (Vector3.Cross (localTangents[i], up) * ((bezierPath.FlipNormals) ? 1 : -1), Vector3.up, localTangents[i]);
                 }
             }
 
@@ -121,6 +127,8 @@ namespace PathCreation {
                     }
                 }
             }
+
+            SanitizePathFrames ();
 
             // Rotate normals to match up with user-defined anchor angles
             if (space == PathSpace.xyz) {
@@ -146,6 +154,48 @@ namespace PathCreation {
                         localNormals[vertIndex] = (rot * localNormals[vertIndex]) * ((bezierPath.FlipNormals) ? -1 : 1);
                     }
                 }
+            }
+        }
+
+        static bool IsFinite (Vector3 value) {
+            return !(float.IsNaN (value.x) || float.IsNaN (value.y) || float.IsNaN (value.z)
+                || float.IsInfinity (value.x) || float.IsInfinity (value.y) || float.IsInfinity (value.z));
+        }
+
+        static Vector3 SafeNormal (Vector3 candidate, Vector3 fallback, Vector3 tangent) {
+            if (IsFinite (candidate) && candidate.sqrMagnitude > 0.0000001f)
+                return candidate.normalized;
+
+            if (IsFinite (fallback) && fallback.sqrMagnitude > 0.0000001f)
+                return fallback.normalized;
+
+            Vector3 axis = IsFinite (tangent) && tangent.sqrMagnitude > 0.0000001f ? tangent.normalized : Vector3.forward;
+            Vector3 generated = Vector3.Cross (Vector3.up, axis);
+            if (generated.sqrMagnitude < 0.0000001f)
+                generated = Vector3.Cross (Vector3.right, axis);
+            return generated.sqrMagnitude > 0.0000001f ? generated.normalized : Vector3.up;
+        }
+
+        void SanitizePathFrames () {
+            Vector3 lastNormal = Vector3.up;
+            Vector3 lastTangent = Vector3.forward;
+            for (int i = 0; i < localPoints.Length; i++) {
+                if (!IsFinite (localPoints[i]))
+                    localPoints[i] = i > 0 ? localPoints[i - 1] : Vector3.zero;
+
+                if (!IsFinite (localTangents[i]) || localTangents[i].sqrMagnitude < 0.0000001f)
+                    localTangents[i] = lastTangent;
+                else
+                    lastTangent = localTangents[i];
+
+                if (!IsFinite (localNormals[i]) || localNormals[i].sqrMagnitude < 0.0000001f)
+                    localNormals[i] = lastNormal;
+                else
+                    lastNormal = localNormals[i];
+            }
+
+            if (float.IsNaN (length) || float.IsInfinity (length) || length < 0f) {
+                // Length stays as generated; callers already skip empty paths.
             }
         }
 
@@ -176,6 +226,8 @@ namespace PathCreation {
 
         /// Gets point on path based on distance travelled.
         public Vector3 GetPointAtDistance (float dst, EndOfPathInstruction endOfPathInstruction = EndOfPathInstruction.Loop) {
+            if (length <= 0.0001f || float.IsNaN (length) || float.IsInfinity (length) || float.IsNaN (dst) || float.IsInfinity (dst))
+                return NumPoints > 0 ? GetPoint (0) : Vector3.zero;
             float t = dst / length;
             return GetPointAtTime (t, endOfPathInstruction);
         }

@@ -46,17 +46,16 @@ namespace _Developers.Vitor
         private void OnEnable()
         {
             if (damage == null) damage = GetComponentInChildren<EnemyDamage>();
+            SubscribePath();
         }
 
         void Start()
         {
-            if (pathCreator != null)
-            {
-                pathCreator.pathUpdated += OnPathChanged;
-            }
+            SubscribePath();
 
             if (damage != null)
             {
+                damage.onDamage -= OnTakeDamage;
                 damage.onDamage += OnTakeDamage;
             }
 
@@ -68,6 +67,35 @@ namespace _Developers.Vitor
             distanceTravelled = initialDistanceTravelled;
             player = playerRef;
             pathCreator = pathCreatorRef;
+            SubscribePath();
+        }
+
+        void SubscribePath()
+        {
+            if (pathCreator == null)
+                return;
+
+            pathCreator.pathUpdated -= OnPathChanged;
+            pathCreator.pathUpdated += OnPathChanged;
+        }
+
+        void UnsubscribePath()
+        {
+            if (pathCreator != null)
+                pathCreator.pathUpdated -= OnPathChanged;
+        }
+
+        void OnDisable()
+        {
+            UnsubscribePath();
+        }
+
+        void OnDestroy()
+        {
+            UnsubscribePath();
+            VehicleSpacing.Unregister(GetHashCode());
+            if (damage != null)
+                damage.onDamage -= OnTakeDamage;
         }
 
         /// <summary>
@@ -143,11 +171,18 @@ namespace _Developers.Vitor
             if (pathCreator != null)
             {
                 distanceTravelled += speed * Time.fixedDeltaTime;
-                transform.position = pathCreator.path.GetPointAtDistance(distanceTravelled, endOfPathInstruction) + new Vector3(0, yOffset, 0);
-                transform.rotation = pathCreator.path.GetRotationAtDistance(distanceTravelled, endOfPathInstruction);
+                Vector3 nextPosition = pathCreator.path.GetPointAtDistance(distanceTravelled, endOfPathInstruction) + new Vector3(0, yOffset, 0);
+                if (ValidationUtility.IsValidVector3(nextPosition))
+                    transform.position = nextPosition;
+
+                Quaternion nextRotation = pathCreator.path.GetRotationAtDistance(distanceTravelled, endOfPathInstruction);
+                if (ValidationUtility.IsValidQuaternion(nextRotation))
+                    transform.rotation = nextRotation;
             }
 
             UpdateVelocity();
+            speed *= GameDifficulty.EnemySpeedScale;
+            VehicleSpacing.Update(GetHashCode(), distanceTravelled, speed, 1);
             CheckRandomBoost();
         }
 

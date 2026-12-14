@@ -53,8 +53,19 @@ namespace PathCreation.Examples {
             bool usePathNormals = !(path.space == PathSpace.xyz && flattenSurface);
 
             for (int i = 0; i < path.NumPoints; i++) {
-                Vector3 localUp = (usePathNormals) ? Vector3.Cross (path.GetTangent (i), path.GetNormal (i)) : path.up;
-                Vector3 localRight = (usePathNormals) ? path.GetNormal (i) : Vector3.Cross (localUp, path.GetTangent (i));
+                Vector3 tangent = path.GetTangent (i);
+                Vector3 pathNormal = path.GetNormal (i);
+                if (!IsFiniteVector (tangent) || tangent.sqrMagnitude < 0.0000001f)
+                    tangent = Vector3.forward;
+                if (!IsFiniteVector (pathNormal) || pathNormal.sqrMagnitude < 0.0000001f)
+                    pathNormal = Vector3.up;
+
+                Vector3 localUp = (usePathNormals) ? Vector3.Cross (tangent, pathNormal) : path.up;
+                Vector3 localRight = (usePathNormals) ? pathNormal : Vector3.Cross (localUp, tangent);
+                if (!IsFiniteVector (localUp) || localUp.sqrMagnitude < 0.0000001f)
+                    localUp = Vector3.up;
+                if (!IsFiniteVector (localRight) || localRight.sqrMagnitude < 0.0000001f)
+                    localRight = Vector3.right;
 
                 // Find position to left and right of current path vertex
                 Vector3 vertSideA = path.GetPoint (i) - localRight * Mathf.Abs (roadWidth);
@@ -114,7 +125,17 @@ namespace PathCreation.Examples {
             mesh.SetTriangles (roadTriangles, 0);
             mesh.SetTriangles (underRoadTriangles, 1);
             mesh.SetTriangles (sideOfRoadTriangles, 2);
+            for (int v = 0; v < verts.Length; v++) {
+                if (!IsFiniteVector (verts[v]))
+                    verts[v] = Vector3.zero;
+            }
+            mesh.vertices = verts;
             mesh.RecalculateBounds ();
+        }
+
+        static bool IsFiniteVector (Vector3 value) {
+            return !(float.IsNaN (value.x) || float.IsNaN (value.y) || float.IsNaN (value.z)
+                || float.IsInfinity (value.x) || float.IsInfinity (value.y) || float.IsInfinity (value.z));
         }
 
         // Add MeshRenderer and MeshFilter components to this gameobject if not already attached

@@ -54,6 +54,9 @@ public class BossMission : MonoBehaviour
 
     void Start()
     {
+        if (SceneControl.instance != null && SceneControl.instance.currentMission != MissionType.Boss)
+            return;
+
         enemyInstances.Clear();
         hitsLanded = 0;
         destroyedEnemies = 0;
@@ -64,16 +67,36 @@ public class BossMission : MonoBehaviour
         if (enemySpawner == null)
             enemySpawner = FindObjectOfType<EnemySpawner>();
 
+        StartCoroutine(SpawnBossWhenAllowed());
+
+        UpdateHitsDisplay();
+        ApplyBossHudLabel();
+        ActivateMissionHuds(true);
+        StartCoroutine(SetupBossCombat());
+    }
+
+    private IEnumerator SpawnBossWhenAllowed()
+    {
+        yield return GameplayManager.WaitUntilVehicleSpawnAllowed();
+        if (missionEnded || enemySpawner == null)
+            yield break;
+
+        GameDifficulty.Load();
+        int scaledHits = Mathf.Max(4, Mathf.RoundToInt(hitsToWin * GameDifficulty.BossHitsScale));
+
         enemyInstances.AddRange(enemySpawner.SpawnEnemies(enemies));
 
         foreach (EnemyCarFollowPath enemy in enemyInstances)
         {
+            if (enemy == null)
+                continue;
+
             enemy.ConfigureBossPacing();
 
             if (enemy.damage != null)
             {
                 enemy.damage.ignorePlayerRamming = true;
-                enemy.damage.maxHits = hitsToWin;
+                enemy.damage.maxHits = scaledHits;
                 enemy.damage.onDamage += OnBossHit;
                 enemy.damage.onDie = OnBossDefeated;
             }
@@ -84,9 +107,6 @@ public class BossMission : MonoBehaviour
         }
 
         UpdateHitsDisplay();
-        ApplyBossHudLabel();
-        ActivateMissionHuds(true);
-        StartCoroutine(SetupBossCombat());
     }
 
     private IEnumerator SetupBossCombat()
@@ -99,6 +119,13 @@ public class BossMission : MonoBehaviour
 
         if (missionEnded)
             yield break;
+
+        float wait = 20f;
+        while (enemyInstances.Count == 0 && wait > 0f && !missionEnded)
+        {
+            wait -= Time.deltaTime;
+            yield return null;
+        }
 
         ConfigureGlobalSpawnerForBoss();
 
@@ -157,7 +184,7 @@ public class BossMission : MonoBehaviour
 
     private void ConfigureGlobalSpawnerForBoss()
     {
-        MultipleObjectSpawner globalSpawner = FindObjectOfType<MultipleObjectSpawner>();
+        MultipleObjectSpawner globalSpawner = MultipleObjectSpawner.FindGameplayPowerupSpawner();
         if (globalSpawner == null)
             return;
 
@@ -181,7 +208,10 @@ public class BossMission : MonoBehaviour
     private void UpdateHitsDisplay()
     {
         if (hitsStatusText != null)
-            hitsStatusText.text = $"{hitsLanded}/{hitsToWin}";
+        {
+            int shownHits = Mathf.Max(4, Mathf.RoundToInt(hitsToWin * GameDifficulty.BossHitsScale));
+            hitsStatusText.text = $"{hitsLanded}/{shownHits}";
+        }
     }
 
     private void ApplyBossHudLabel()

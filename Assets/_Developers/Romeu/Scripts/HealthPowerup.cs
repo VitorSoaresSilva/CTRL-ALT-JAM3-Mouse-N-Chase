@@ -9,7 +9,7 @@ public class HealthPowerup : MonoBehaviour
 
     void Start()
     {
-        if (playerCar == null) playerCar = FindObjectOfType<PlayerCar>();
+        if (playerCar == null) playerCar = PlayerCar.FindActiveCar();
     }
 
     void OnTriggerEnter(Collider other)
@@ -20,11 +20,13 @@ public class HealthPowerup : MonoBehaviour
         {
             //Debug.Log("Healing");
             // Acesse o script PlayerCar no objeto do jogador
-            if (playerCar == null) playerCar = FindObjectOfType<PlayerCar>();
+            playerCar = PlayerCar.FindActiveCar();
 
-            if (playerCar != null)
+            if (playerCar != null && playerCar.carDamage != null)
             {
-                playerCar.carDamage.health += Mathf.Clamp(playerCar.carDamage.health + heathBoost, 0, 100);
+                float current = playerCar.carDamage.health;
+                float healed = current + heathBoost;
+                playerCar.carDamage.health = current > 100f ? healed : Mathf.Clamp(healed, 0f, 100f);
             }
 
             // Desative o objeto do power-up

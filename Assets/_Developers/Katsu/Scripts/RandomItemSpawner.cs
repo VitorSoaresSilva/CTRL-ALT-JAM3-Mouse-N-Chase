@@ -9,12 +9,18 @@ public class RandomItemSpawner : MonoBehaviour
 
     void OnEnable()
     {
+        if (items == null || items.Count == 0)
+            return;
+
         int numItems = Random.Range(0, maxItems + 1); // Número aleatório de itens para instanciar
 
         for (int i = 0; i < numItems; i++)
         {
             int itemIndex = Random.Range(0, items.Count); // Escolhe um item aleatório da lista
-            Instantiate(items[itemIndex], transform.position, Quaternion.identity); // Instancia o item
+            if (items[itemIndex] == null)
+                continue;
+
+            Instantiate(items[itemIndex], transform.position, Quaternion.identity, transform); // Instancia o item
         }
     }
 }

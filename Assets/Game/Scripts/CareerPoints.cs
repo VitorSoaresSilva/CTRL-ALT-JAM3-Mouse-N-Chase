@@ -91,6 +91,17 @@ public class CareerPoints : Singleton<CareerPoints>
         Load();
     }
 
+    void OnApplicationPause(bool paused)
+    {
+        if (paused)
+            Save();
+    }
+
+    void OnApplicationQuit()
+    {
+        Save();
+    }
+
     public void AddPoints(int points)
     {
         this.Points += points;

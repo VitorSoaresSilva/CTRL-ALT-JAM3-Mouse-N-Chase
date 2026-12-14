@@ -74,7 +74,7 @@ namespace _Developers.Vitor
                 horizontalInput = steerValue;
             }
 
-            if (horizontalInput != 0)
+            if (horizontalInput != 0 && car != null)
             {
                 // Mover o carro lateralmente
                 float deltaX = horizontalInput * lateralSpeed * Time.fixedDeltaTime;
@@ -92,7 +92,7 @@ namespace _Developers.Vitor
             
             if (pathCreator != null)
             {
-                if (distanceTravelled >= pathCreator.path.length - endOffset && !isAtTheEnd)
+                if (distanceTravelled >= pathCreator.path.length - endOffset && !isAtTheEnd && gameplayManager != null)
                 {
                     isAtTheEnd = true;
                     Invoke(nameof(ResetPath), 2);
@@ -130,9 +130,15 @@ namespace _Developers.Vitor
             }
         }
 
+        void OnDisable()
+        {
+            CancelInvoke(nameof(ResetPath));
+        }
+
         public void ResetPath()
         {
-            PathGenerator.instance.ResetPath();
+            if (PathGenerator.instance != null)
+                PathGenerator.instance.ResetPath();
         }
 
         public void ResetPosition()
@@ -140,6 +146,36 @@ namespace _Developers.Vitor
             isAtTheEnd = false;
             //distanceTravelled = 0;
             distanceTravelled = startOffset;
+            PlaceOnPath();
+            SnapFollowingCameras();
+        }
+
+        void PlaceOnPath()
+        {
+            if (pathCreator == null || pathCreator.path == null)
+                return;
+
+            Vector3 newPosition = pathCreator.path.GetPointAtDistance(distanceTravelled, endOfPathInstruction) + new Vector3(0, yOffset, 0);
+            if (ValidationUtility.IsValidVector3(newPosition))
+                transform.position = newPosition;
+
+            Quaternion newRotation = pathCreator.path.GetRotationAtDistance(distanceTravelled, endOfPathInstruction);
+            if (ValidationUtility.IsValidQuaternion(newRotation))
+                transform.rotation = newRotation;
+        }
+
+        void SnapFollowingCameras()
+        {
+            CameraControl[] cameras = FindObjectsByType<CameraControl>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < cameras.Length; i++)
+            {
+                CameraControl cam = cameras[i];
+                if (cam == null || !cam.isActiveAndEnabled || cam.Follow == null)
+                    continue;
+
+                if (cam.Follow == transform || cam.Follow.IsChildOf(transform) || transform.IsChildOf(cam.Follow))
+                    cam.SnapToTarget();
+            }
         }
     }
 }

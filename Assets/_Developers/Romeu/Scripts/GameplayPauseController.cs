@@ -20,6 +20,7 @@ public class GameplayPauseController : MonoBehaviour
     InputAction _cancel;
     float _timeScaleBeforePause = 1f;
     bool _gameplayEnded;
+    GameplayManager _gameplayManager;
 
     void Awake()
     {
@@ -68,7 +69,9 @@ public class GameplayPauseController : MonoBehaviour
         if (_gameplayEnded)
             return;
 
-        var gm = Object.FindFirstObjectByType<GameplayManager>();
+        if (_gameplayManager == null)
+            _gameplayManager = Object.FindFirstObjectByType<GameplayManager>();
+        var gm = _gameplayManager;
         if (gm != null && gm.HasGameplayEnded)
         {
             _gameplayEnded = true;
@@ -139,6 +142,8 @@ public class GameplayPauseController : MonoBehaviour
     {
         ForceUnpauseTime();
         IsPaused = false;
+        if (CareerPoints.instance != null)
+            CareerPoints.instance.Save();
         if (SceneControl.instance != null)
             SceneControl.instance.ChangeScene(hubScene);
         else

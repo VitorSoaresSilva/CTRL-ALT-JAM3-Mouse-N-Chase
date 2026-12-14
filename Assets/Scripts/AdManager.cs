@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Unity.Services.LevelPlay;
@@ -35,6 +36,7 @@ public class AdManager : MonoBehaviour
     bool pausedListenerForEntryAd;
     float lastInterstitialTime = -9999f;
     float timeScaleBeforeEntryAd = 1f;
+    Coroutine entryAdTimeout;
 
     public bool IsGameplayEntryAdOpen { get; private set; }
 
@@ -323,6 +325,29 @@ public class AdManager : MonoBehaviour
             AudioListener.pause = true;
             pausedListenerForEntryAd = true;
         }
+
+        if (entryAdTimeout != null)
+            StopCoroutine(entryAdTimeout);
+        entryAdTimeout = StartCoroutine(ReleaseEntryAdAfterTimeout());
+    }
+
+    IEnumerator ReleaseEntryAdAfterTimeout()
+    {
+        float elapsed = 0f;
+        const float timeoutSeconds = 30f;
+        while (IsGameplayEntryAdOpen && elapsed < timeoutSeconds)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        if (IsGameplayEntryAdOpen)
+        {
+            Debug.LogWarning("Gameplay entry ad hold timed out; resuming gameplay.");
+            ReleaseGameplayEntryHold();
+        }
+
+        entryAdTimeout = null;
     }
 
     void ReleaseGameplayEntryHold()
@@ -331,6 +356,11 @@ public class AdManager : MonoBehaviour
             return;
 
         IsGameplayEntryAdOpen = false;
+        if (entryAdTimeout != null)
+        {
+            StopCoroutine(entryAdTimeout);
+            entryAdTimeout = null;
+        }
         Time.timeScale = timeScaleBeforeEntryAd > 0f ? timeScaleBeforeEntryAd : 1f;
         if (pausedListenerForEntryAd)
         {

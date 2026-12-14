@@ -58,11 +58,18 @@ public class FastResponseMission : MonoBehaviour
 
     private void Start()
     {
+        if (SceneControl.instance != null && SceneControl.instance.currentMission != MissionType.FastResponse)
+            return;
+
         if(gameplayManager == null)
         {
             gameplayManager = FindObjectOfType<GameplayManager>();
         }
-        if(playerCar == null) playerCar = FindObjectOfType<PlayerCar>();
+        PlayerCar activeCar = PlayerCar.FindActiveCar();
+        if (activeCar != null)
+            playerCar = activeCar;
+        if (playerCar == null || playerCar.carDamage == null)
+            return;
 
         audioSource = GetComponent<AudioSource>();
         if (audioSource == null)
@@ -81,7 +88,7 @@ public class FastResponseMission : MonoBehaviour
         }
 
         // Calcular limite de hits: lapsToWin + 1
-        maxHitsAllowed = (int)lapsToWin + 1;
+        maxHitsAllowed = Mathf.Max(2, (int)lapsToWin + 1 + GameDifficulty.FastResponseHitBonus);
 
         // Log para debug
         Debug.Log($"FastResponseMission started - Laps to win: {lapsToWin}, Max hits allowed: {maxHitsAllowed}");
@@ -185,7 +192,7 @@ public class FastResponseMission : MonoBehaviour
         // Procurar MultipleObjectSpawner se não estiver configurado (fallback)
         if (speedPowerUpSpawner == null)
         {
-            speedPowerUpSpawner = FindObjectOfType<MultipleObjectSpawner>();
+            speedPowerUpSpawner = MultipleObjectSpawner.FindGameplayPowerupSpawner();
         }
 
         if (speedPowerUpSpawner != null)
@@ -227,11 +234,13 @@ public class FastResponseMission : MonoBehaviour
         }
 
         // Ativar polícia no tunnel na última lap
-        if (gameplayManager.currentLap >= lapsToWin - 1 && !tunnelSpawned)
+        if (gameplayManager != null && gameplayManager.currentLap >= lapsToWin - 1 && !tunnelSpawned)
         {
-            ActivatePoliceTunnel();
-            Debug.Log("Police tunnel activated");
-            tunnelSpawned = true;
+            if (ActivatePoliceTunnel())
+            {
+                Debug.Log("Police tunnel activated");
+                tunnelSpawned = true;
+            }
         }
     }
 
@@ -276,23 +285,26 @@ public class FastResponseMission : MonoBehaviour
         }
     }
 
-    private void ActivatePoliceTunnel()
+    private bool ActivatePoliceTunnel()
     {
         // Obter o último tunnel do PathGenerator (startTunnel = tunnel no final do caminho)
         PathGenerator pathGenerator = PathGenerator.instance;
-        if (pathGenerator == null || pathGenerator.StartTunnel == null) return;
+        if (pathGenerator == null || pathGenerator.StartTunnel == null) return false;
 
         // Procurar o script PoliceTunnel no último tunnel
         PoliceTunnel tunnelPoliceTunnel = pathGenerator.StartTunnel.GetComponent<PoliceTunnel>();
+        if (tunnelPoliceTunnel == null)
+            tunnelPoliceTunnel = pathGenerator.StartTunnel.GetComponentInChildren<PoliceTunnel>(true);
+
         if (tunnelPoliceTunnel != null)
         {
             tunnelPoliceTunnel.ActivatePolice();
             Debug.Log("Police activated in final tunnel");
+            return true;
         }
-        else
-        {
-            Debug.LogWarning("PoliceTunnel component not found in StartTunnel");
-        }
+
+        Debug.LogWarning("PoliceTunnel component not found in StartTunnel");
+        return false;
     }
 
     private void ActivateMissionHuds(bool activate)

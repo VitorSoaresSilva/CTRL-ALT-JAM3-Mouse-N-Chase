@@ -52,7 +52,7 @@ public class CarDamage : MonoBehaviour
     private void OnDisable()
     {
         RestoreTransform();
-        if (Time.timeScale < 1f)
+        if (Time.timeScale < 1f && !GameplayPauseController.IsPaused)
             Time.timeScale = 1f;
         isPlayingEffect = false;
     }
@@ -63,6 +63,17 @@ public class CarDamage : MonoBehaviour
         originalPosition = transform.localPosition;
         originalRotation = transform.localRotation;
         hasCachedTransform = true;
+    }
+
+    private static Vector3 ClampEffectScale(Vector3 scale)
+    {
+        scale.x = Mathf.Max(0.05f, Mathf.Abs(scale.x));
+        scale.y = Mathf.Max(0.05f, Mathf.Abs(scale.y));
+        scale.z = Mathf.Max(0.05f, Mathf.Abs(scale.z));
+        if (float.IsNaN(scale.x) || float.IsNaN(scale.y) || float.IsNaN(scale.z)
+            || float.IsInfinity(scale.x) || float.IsInfinity(scale.y) || float.IsInfinity(scale.z))
+            return Vector3.one;
+        return scale;
     }
 
     private void RestoreTransform()
@@ -92,6 +103,11 @@ public class CarDamage : MonoBehaviour
                 return;
             }
             lastDamageTime = Time.time;
+
+            if (car == null)
+                car = GetComponentInParent<CarFollowPath>();
+            if (car == null)
+                return;
 
             float damage = car.speed / 1.25f;
 
@@ -126,7 +142,8 @@ public class CarDamage : MonoBehaviour
         // Hit freeze curto
         Time.timeScale = 0.25f;
         yield return new WaitForSecondsRealtime(hitFreezeDuration);
-        Time.timeScale = previousTimeScale > 0f ? previousTimeScale : 1f;
+        if (!GameplayPauseController.IsPaused)
+            Time.timeScale = previousTimeScale > 0f ? previousTimeScale : 1f;
 
         float intensityMultiplier = Mathf.Clamp01(Mathf.Max(0.4f, speed / 20f));
 
@@ -137,7 +154,10 @@ public class CarDamage : MonoBehaviour
         StartCoroutine(ShakeEffect(intensityMultiplier * 0.7f));
 
         if (impactEffectPrefab != null)
-            Instantiate(impactEffectPrefab, transform.position, Quaternion.identity);
+        {
+            GameObject impact = Instantiate(impactEffectPrefab, transform.position, Quaternion.identity);
+            Destroy(impact, 2f);
+        }
 
         // Dust extra world-space (não substitui o cartoon)
         if (dustCoverVfxPrefab != null)
@@ -152,7 +172,7 @@ public class CarDamage : MonoBehaviour
 
         yield return new WaitForSeconds(Mathf.Max(squashStretchDuration, shakeDuration));
 
-        if (Time.timeScale < 1f)
+        if (Time.timeScale < 1f && !GameplayPauseController.IsPaused)
             Time.timeScale = 1f;
         RestoreTransform();
         isPlayingEffect = false;
@@ -171,10 +191,10 @@ public class CarDamage : MonoBehaviour
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / half);
             float squash = Mathf.SmoothStep(0f, intensityAmount, t);
-            transform.localScale = new Vector3(
+            transform.localScale = ClampEffectScale(new Vector3(
                 originalScale.x * (1f + squash * 0.7f),
                 originalScale.y * (1f - squash),
-                originalScale.z * (1f + squash * 0.7f));
+                originalScale.z * (1f + squash * 0.7f)));
             yield return null;
         }
 
@@ -197,7 +217,7 @@ public class CarDamage : MonoBehaviour
             Vector3 target = Vector3.Lerp(squashed, overshoot, Mathf.Sin(t * Mathf.PI * 0.5f));
             target = Vector3.Lerp(target, originalScale, spring);
             target.y += wobble;
-            transform.localScale = target;
+            transform.localScale = ClampEffectScale(target);
             yield return null;
         }
 
