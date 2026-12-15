@@ -46,6 +46,26 @@ public class MenuDialog : MonoBehaviour
             open.closeBtn.Select();
     }
 
+    bool bannerHidden;
+
+    void OnEnable()
+    {
+        if (bannerHidden)
+            return;
+
+        bannerHidden = true;
+        AdManager.PushMenuOverlay();
+    }
+
+    void OnDisable()
+    {
+        if (!bannerHidden)
+            return;
+
+        bannerHidden = false;
+        AdManager.PopMenuOverlay();
+    }
+
     public void Open()
     {
         gameObject.SetActive(true);

@@ -1,14 +1,16 @@
-using _Developers.Vitor;
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Small temporary speed boost applied to the Rescue hostage carrier NPC.
+/// Rescue acceleration. Raises the player's speed so the gap to the hostage changes.
 /// </summary>
 public class RescueNpcBoostPowerUp : MonoBehaviour
 {
-    public float speedOffset = 4.5f;
+    public float speedBoost = 42f;
     public float duration = 2.5f;
     [SerializeField] private GameObject visualPrefab;
+
+    public static Coroutine ActiveCoroutine { get; set; }
 
     void Start()
     {
@@ -33,13 +35,46 @@ public class RescueNpcBoostPowerUp : MonoBehaviour
         if (!other.gameObject.CompareTag("Player"))
             return;
 
-        EnemyCarFollowPath hostage = RescueMission.ActiveHostageCarrier;
-        if (hostage != null)
+        RescueMission mission = FindFirstObjectByType<RescueMission>();
+        if (mission == null || mission.IsMissionEnded)
         {
-            hostage.ApplyTemporarySpeedOffset(speedOffset, duration);
-            Debug.Log($"[Rescue] NPC boost +{speedOffset} for {duration}s");
+            gameObject.SetActive(false);
+            return;
+        }
+
+        // During intro the mission rejects without failing — leave the pickup for later.
+        if (!mission.TryAcceptSpeedPowerUp())
+        {
+            if (!mission.IsMissionEnded && !mission.IsChaseActive)
+                return;
+            gameObject.SetActive(false);
+            return;
+        }
+
+        PlayerCar playerCar = PlayerCar.FindActiveCar();
+        if (playerCar != null && playerCar.Follow != null)
+        {
+            if (ActiveCoroutine != null)
+                playerCar.StopCoroutine(ActiveCoroutine);
+            if (RescueNpcSlowPowerUp.ActiveCoroutine != null)
+            {
+                playerCar.StopCoroutine(RescueNpcSlowPowerUp.ActiveCoroutine);
+                RescueNpcSlowPowerUp.ActiveCoroutine = null;
+            }
+
+            ActiveCoroutine = playerCar.StartCoroutine(SpeedBoost(playerCar, speedBoost, duration));
+            Debug.Log($"[Rescue] Player boost {speedBoost} for {duration}s");
         }
 
         gameObject.SetActive(false);
+    }
+
+    static IEnumerator SpeedBoost(PlayerCar target, float boostAmount, float boostDuration)
+    {
+        target.Follow.SetPowerupSpeed(boostAmount);
+        yield return new WaitForSeconds(boostDuration);
+        if (target != null && target.Follow != null)
+            target.Follow.ClearPowerupSpeed();
+        ActiveCoroutine = null;
     }
 }

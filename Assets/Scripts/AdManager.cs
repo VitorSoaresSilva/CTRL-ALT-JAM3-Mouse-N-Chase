@@ -30,6 +30,8 @@ public class AdManager : MonoBehaviour
 
     bool bannerLoaded;
     bool bannerVisible;
+    bool bannerWanted;
+    int menuOverlayCount;
     bool comingFromGameplay;
     bool sdkReady;
     bool listeningForScenes;
@@ -82,6 +84,8 @@ public class AdManager : MonoBehaviour
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        menuOverlayCount = 0;
+
         if (IsGameplayScene(scene.name))
         {
             comingFromGameplay = true;
@@ -138,6 +142,14 @@ public class AdManager : MonoBehaviour
 
     public void ShowBanner()
     {
+        bannerWanted = true;
+
+        if (menuOverlayCount > 0)
+        {
+            bannerVisible = false;
+            return;
+        }
+
         bannerVisible = true;
 
         if (bannerAd == null || !bannerLoaded)
@@ -150,6 +162,7 @@ public class AdManager : MonoBehaviour
 
     public void HideBanner()
     {
+        bannerWanted = false;
         bannerVisible = false;
 
         if (bannerAd == null)
@@ -158,6 +171,50 @@ public class AdManager : MonoBehaviour
         Debug.Log("Hiding banner ad");
         bannerAd.HideAd();
         bannerAd.PauseAutoRefresh();
+    }
+
+    public static void PushMenuOverlay()
+    {
+        var ads = FindFirstObjectByType<AdManager>();
+        if (ads != null)
+            ads.PushOverlay();
+    }
+
+    public static void PopMenuOverlay()
+    {
+        var ads = FindFirstObjectByType<AdManager>();
+        if (ads != null)
+            ads.PopOverlay();
+    }
+
+    void PushOverlay()
+    {
+        menuOverlayCount++;
+        if (menuOverlayCount != 1)
+            return;
+
+        bannerVisible = false;
+        if (bannerAd == null)
+            return;
+
+        Debug.Log("Hiding banner ad");
+        bannerAd.HideAd();
+        bannerAd.PauseAutoRefresh();
+    }
+
+    void PopOverlay()
+    {
+        if (menuOverlayCount <= 0)
+            return;
+
+        menuOverlayCount--;
+        if (menuOverlayCount > 0 || !bannerWanted)
+            return;
+
+        if (!IsMenuScene(SceneManager.GetActiveScene().name))
+            return;
+
+        ShowBanner();
     }
 
     void DestroyBanner()

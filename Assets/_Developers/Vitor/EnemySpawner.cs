@@ -49,8 +49,8 @@ namespace _Developers.Vitor
             if (playerFollow != null)
                 playerDistance = playerFollow.distanceTravelled;
 
-            // Espaçados à frente do player: +50, +120, +190...
-            float[] aheadOffsets = { 50f, 120f, 190f, 260f };
+            // Espaçados à frente do player: Rescue repositions the first car after spawn.
+            float[] aheadOffsets = { 42f, 120f, 190f, 260f };
 
             for (int i = 0; i < enemiesToSpawn.Length; i++)
             {

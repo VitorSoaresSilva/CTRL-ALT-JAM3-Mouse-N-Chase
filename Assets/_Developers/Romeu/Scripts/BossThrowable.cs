@@ -20,6 +20,7 @@ public class BossThrowable : MonoBehaviour
     private bool launched;
     private bool consumed;
     private float hoverY;
+    private GameObject effectPrefab;
 
     public bool IsLaunched => launched;
 
@@ -31,11 +32,12 @@ public class BossThrowable : MonoBehaviour
         rb.interpolation = RigidbodyInterpolation.Interpolate;
     }
 
-    public void Init(Transform bossTransform, EnemyDamage damage, float worldHoverY)
+    public void Init(Transform bossTransform, EnemyDamage damage, float worldHoverY, GameObject reboundEffect = null)
     {
         bossTarget = bossTransform;
         bossDamage = damage;
         hoverY = worldHoverY;
+        effectPrefab = reboundEffect;
 
         // Flutua parado no ar — sem gravidade / sem afundar no chão
         Vector3 pos = transform.position;
@@ -123,6 +125,12 @@ public class BossThrowable : MonoBehaviour
             return;
 
         launched = true;
+        BossDropController.SpawnBurst(transform.position, new Color(0.35f, 0.85f, 1f), 0.55f);
+        if (effectPrefab != null)
+        {
+            GameObject fx = Instantiate(effectPrefab, transform.position, Quaternion.identity);
+            Destroy(fx, 2f);
+        }
 
         rb.isKinematic = false;
         rb.useGravity = false;
@@ -148,6 +156,14 @@ public class BossThrowable : MonoBehaviour
             return;
 
         consumed = true;
+        BossDropController.SpawnBurst(impactPoint, new Color(1f, 0.35f, 0.15f), 0.9f);
+        if (effectPrefab != null)
+        {
+            GameObject fx = Instantiate(effectPrefab, impactPoint, Quaternion.identity);
+            fx.transform.localScale = Vector3.one * 1.35f;
+            Destroy(fx, 2f);
+        }
+
         bossDamage.RegisterHit(impactPoint);
         Destroy(gameObject);
     }

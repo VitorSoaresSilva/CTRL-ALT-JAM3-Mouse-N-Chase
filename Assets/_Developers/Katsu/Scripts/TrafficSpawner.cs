@@ -14,9 +14,9 @@ namespace _Developers.Vitor
         public float minXOffset = -5f;
         public float maxXOffset = 5f;
         private PathGenerator _pathGenerator;
-        public int amountSpawn = 20;
-        public int minSpawnDist = 15;
-        public int maxSpawnDist = 45;
+        public int amountSpawn = 18;
+        public int minSpawnDist = 14;
+        public int maxSpawnDist = 70;
         public bool goSameDirection = false;
         private int direction = 1;
 
@@ -33,11 +33,13 @@ namespace _Developers.Vitor
         [SerializeField] private int mobileMaxEngineAudio = 3;
         private int _activeEngineAudioCount;
 
+        const float MinCameraSpawnSeparation = 58f;
+        const float MinRefillSpawnSeparation = 48f;
+
         readonly List<TrafficCarFollowPath> spawned = new List<TrafficCarFollowPath>();
         readonly HashSet<int> tunnelCars = new HashSet<int>();
         bool initialSpawnDone;
         bool difficultyApplied;
-        bool hardSameDestination;
         int spawnSequence;
         float tunnelRefreshTimer;
         float despawnDistance;
@@ -52,12 +54,10 @@ namespace _Developers.Vitor
         private void Start()
         {
             GameDifficulty.Load();
-            goSameDirection = GameDifficulty.Current != DifficultyMode.Chaos;
-            direction = GameDifficulty.Current == DifficultyMode.Hard ? 1 : -1;
-            hardSameDestination = GameDifficulty.Current == DifficultyMode.Hard && Random.Range(0, 2) == 0;
-            if (GameDifficulty.Current == DifficultyMode.Hard)
-                direction = hardSameDestination ? 1 : -1;
-            Debug.Log($"[TrafficSpawner] Difficulty {GameDifficulty.Current}, same destination: {hardSameDestination}, direction {direction}");
+            // Easy = same as player; Medium = opposite; Hard/Chaos = per-lane (set at spawn).
+            goSameDirection = GameDifficulty.Current == DifficultyMode.Easy;
+            direction = GameDifficulty.Current == DifficultyMode.Easy ? 1 : -1;
+            Debug.Log($"[TrafficSpawner] Difficulty {GameDifficulty.Current}, goSameDirection={goSameDirection}");
 
             // Aguardar o fim da introdução antes de spawnar traffic
             StartCoroutine(SpawnTrafficAfterIntro());
@@ -136,8 +136,9 @@ namespace _Developers.Vitor
 
             for (int i = 0; i < amountSpawn; i++)
             {
-                if (!TrySpawnNearPlayer(false))
-                    TrySpawnNearPlayer(true);
+                bool preferNear = i < amountSpawn / 2;
+                if (!TrySpawnNearPlayer(false, preferNear) && !TrySpawnNearPlayer(true, preferNear))
+                    TrySpawnNearPlayer(true, false);
             }
 
             initialSpawnDone = true;
@@ -172,11 +173,10 @@ namespace _Developers.Vitor
             if (_pathGenerator == null || _pathGenerator.pathCreatorInstance == null || _pathGenerator.pathCreatorInstance.path == null)
                 return;
 
-            if (GameDifficulty.Current == DifficultyMode.Chaos)
-                return;
-
             float spacing = GameDifficulty.MinimumVehicleSpacing;
             var path = _pathGenerator.pathCreatorInstance.path;
+            bool chaos = GameDifficulty.Current == DifficultyMode.Chaos;
+
             for (int i = 0; i < spawned.Count; i++)
             {
                 TrafficCarFollowPath a = spawned[i];
@@ -189,16 +189,23 @@ namespace _Developers.Vitor
                     if (b == null)
                         continue;
 
-                    if (Mathf.Abs(a.LaneX - b.LaneX) > 2.2f)
+                    float lateral = Mathf.Abs(a.LaneX - b.LaneX);
+                    if (lateral > 2.4f)
                         continue;
 
-                    float gap = Mathf.Abs(a.distanceTravelled - b.distanceTravelled);
-                    if (VehicleSpacing.PathLength > 1f)
-                        gap = Mathf.Min(gap, Mathf.Abs(VehicleSpacing.PathLength - gap));
-
+                    float gap = VehicleSpacing.PathGap(a.distanceTravelled, b.distanceTravelled);
                     float worldGap = Vector3.Distance(a.transform.position, b.transform.position);
-                    if (gap >= spacing || worldGap >= spacing)
+                    float collideAt = chaos ? spacing * 0.9f : spacing;
+                    if (gap >= collideAt && worldGap >= collideAt)
                         continue;
+
+                    if (chaos)
+                    {
+                        // Let them "hit" and weave instead of neatly unstacking.
+                        a.SwerveAwayFrom(b.LaneX);
+                        b.SwerveAwayFrom(a.LaneX);
+                        continue;
+                    }
 
                     if (GameDifficulty.Current == DifficultyMode.Hard && CountNearby(a, spacing) < 3 && CountNearby(b, spacing) < 3)
                         continue;
@@ -243,7 +250,7 @@ namespace _Developers.Vitor
                     continue;
                 }
 
-                float separation = Mathf.Abs(car.distanceTravelled - playerDistance);
+                float separation = VehicleSpacing.PathGap(car.distanceTravelled, playerDistance);
                 if (separation <= despawnDistance)
                     continue;
 
@@ -255,11 +262,61 @@ namespace _Developers.Vitor
                 tunnelCars.Remove(car.GetHashCode());
                 spawned.RemoveAt(i);
                 Destroy(car.gameObject);
-                TrySpawnNearPlayer(false);
+            }
+
+            // Keep the budget filled. Failed invisible-only spawns used to thin the road permanently.
+            int alive = CountAliveTraffic();
+            int missing = amountSpawn - alive;
+            if (missing >= Mathf.Max(3, amountSpawn / 4))
+                VehicleSpacing.ClearRecentDespawns();
+
+            int aheadNear = CountTrafficAhead(playerDistance, 60f);
+            // Fill ahead without popping into the camera frustum.
+            int wantNearAhead = Mathf.Max(3, amountSpawn / 3);
+            int nearMissing = Mathf.Max(0, wantNearAhead - aheadNear);
+            for (int i = 0; i < nearMissing; i++)
+            {
+                if (!TrySpawnNearPlayer(false, preferNearAhead: true))
+                    break;
+            }
+
+            alive = CountAliveTraffic();
+            missing = amountSpawn - alive;
+            for (int i = 0; i < missing; i++)
+            {
+                // Visible fallback only for distant placements — never on the player's nose.
+                if (!TrySpawnNearPlayer(false) && !TrySpawnNearPlayer(true))
+                    break;
             }
         }
 
-        bool TrySpawnNearPlayer(bool allowVisibleFallback)
+        int CountTrafficAhead(float playerDistance, float maxAhead)
+        {
+            int count = 0;
+            for (int i = 0; i < spawned.Count; i++)
+            {
+                TrafficCarFollowPath car = spawned[i];
+                if (car == null)
+                    continue;
+                float delta = car.distanceTravelled - playerDistance;
+                if (delta > 8f && delta <= maxAhead)
+                    count++;
+            }
+            return count;
+        }
+
+        int CountAliveTraffic()
+        {
+            int count = 0;
+            for (int i = 0; i < spawned.Count; i++)
+            {
+                if (spawned[i] != null)
+                    count++;
+            }
+            return count;
+        }
+
+        bool TrySpawnNearPlayer(bool allowVisibleFallback, bool preferNearAhead = false)
         {
             if (_pathGenerator == null || _pathGenerator.pathCreatorInstance == null || _pathGenerator.pathCreatorInstance.path == null)
                 return false;
@@ -268,32 +325,64 @@ namespace _Developers.Vitor
 
             float pathLength = _pathGenerator.pathCreatorInstance.path.length;
             float playerDistance = GetPlayerDistance();
-            float minDistance = Mathf.Max(minSpawnDist, 18f);
-            float maxDistance = Mathf.Max(maxSpawnDist, minDistance + 8f);
-            float distribution = Mathf.Max(maxDistance, Mathf.Min(despawnDistance * 0.65f, minDistance + amountSpawn * GameDifficulty.MinimumVehicleSpacing * 0.55f));
+            // After the opening wave, keep refill spawns well away so cars don't pop beside the player.
+            bool refill = initialSpawnDone;
+            float minDistance = refill
+                ? Mathf.Max(minSpawnDist, MinRefillSpawnSeparation)
+                : Mathf.Max(minSpawnDist, 22f);
+            float maxDistance = Mathf.Max(maxSpawnDist, minDistance + 16f);
+            float farBand = Mathf.Max(maxDistance, minDistance + amountSpawn * GameDifficulty.MinimumVehicleSpacing * 0.4f);
+            float nearBand = Mathf.Clamp(Mathf.Max(72f, minDistance + 18f), minDistance + 12f, farBand);
 
-            for (int attempt = 0; attempt < 18; attempt++)
+            for (int attempt = 0; attempt < 28; attempt++)
             {
-                bool ahead = attempt % 2 == 0;
-                float offset = Random.Range(minDistance, distribution);
+                bool forceNear = preferNearAhead || attempt < 10;
+                bool ahead = preferNearAhead || attempt < 20 || attempt % 4 != 0;
+                float bandMax = forceNear ? nearBand : farBand;
+                float offset = Random.Range(minDistance, bandMax);
                 float candidate = playerDistance + (ahead ? offset : -offset);
                 candidate = Mathf.Clamp(candidate, startSafetyDistance, Mathf.Max(startSafetyDistance + 1f, pathLength - endSafetyDistance));
 
                 if (Mathf.Abs(candidate - playerDistance) < minDistance)
                     continue;
 
-                int spawnDirection = ChooseDirection();
+                float lane = PickLaneOffset(false);
+                int spawnDirection = ChooseDirectionForLane(lane);
                 float speed = 5f * GameDifficulty.TrafficSpeedScale;
-                if (!VehicleSpacing.TryFindFreeDistance(candidate, startSafetyDistance, pathLength - endSafetyDistance, speed, spawnDirection, out float spawnDistance))
+                // Keep the spacing search from sliding the car back into the player's bubble.
+                float searchMin = preferNearAhead || ahead
+                    ? Mathf.Max(startSafetyDistance, playerDistance + minDistance)
+                    : startSafetyDistance;
+                float searchMax = preferNearAhead
+                    ? Mathf.Min(pathLength - endSafetyDistance, playerDistance + nearBand + 16f)
+                    : (ahead
+                        ? pathLength - endSafetyDistance
+                        : Mathf.Min(pathLength - endSafetyDistance, playerDistance - minDistance));
+                if (!ahead && searchMax <= searchMin)
+                {
+                    searchMin = startSafetyDistance;
+                    searchMax = Mathf.Max(startSafetyDistance + 1f, playerDistance - minDistance);
+                }
+                if (searchMax <= searchMin)
                     continue;
 
-                if (Mathf.Abs(spawnDistance - playerDistance) < minDistance)
+                if (!VehicleSpacing.TryFindFreeDistance(candidate, searchMin, searchMax, speed, spawnDirection, out float spawnDistance))
                     continue;
 
-                if (!allowVisibleFallback && IsVisibleToPlayerCamera(spawnDistance))
+                float separation = Mathf.Abs(spawnDistance - playerDistance);
+                if (separation < minDistance)
                     continue;
 
-                SpawnTrafficCar(spawnDistance, spawnDirection, false);
+                bool visible = IsVisibleToPlayerCamera(spawnDistance);
+                // Refills: hard floor even off-camera. Visible: even farther.
+                if (refill && separation < MinRefillSpawnSeparation)
+                    continue;
+                if (visible && separation < MinCameraSpawnSeparation)
+                    continue;
+                if (visible && !allowVisibleFallback)
+                    continue;
+
+                SpawnTrafficCar(spawnDistance, spawnDirection, false, lane);
                 return true;
             }
 
@@ -339,12 +428,13 @@ namespace _Developers.Vitor
             while (placed < wanted && cursor <= to && guard < 12)
             {
                 guard++;
-                int spawnDirection = ChooseDirection();
+                float lane = PickLaneOffset(true);
+                int spawnDirection = ChooseDirectionForLane(lane);
                 float speed = 5f * GameDifficulty.TrafficSpeedScale;
                 if (VehicleSpacing.TryFindFreeDistance(cursor, from, to, speed, spawnDirection, out float spawnDistance)
-                    && (!IsVisibleToPlayerCamera(spawnDistance) || Mathf.Abs(spawnDistance - playerDistance) > 55f))
+                    && (!IsVisibleToPlayerCamera(spawnDistance) || Mathf.Abs(spawnDistance - playerDistance) > MinCameraSpawnSeparation))
                 {
-                    SpawnTrafficCar(spawnDistance, spawnDirection, true);
+                    SpawnTrafficCar(spawnDistance, spawnDirection, true, lane);
                     placed++;
                     cursor = spawnDistance + GameDifficulty.MinimumVehicleSpacing;
                 }
@@ -431,12 +521,7 @@ namespace _Developers.Vitor
             return spawnDistance;
         }
 
-        private void SpawnTrafficCar(float spawnDistance)
-        {
-            SpawnTrafficCar(spawnDistance, ChooseDirection(), false);
-        }
-
-        private void SpawnTrafficCar(float spawnDistance, int spawnDirection, bool insideTunnel)
+        private void SpawnTrafficCar(float spawnDistance, int spawnDirection, bool insideTunnel, float lane)
         {
             Vector3 spawnPosition = _pathGenerator.pathCreatorInstance.path.GetPointAtDistance(spawnDistance, EndOfPathInstruction.Reverse);
             if (!ValidationUtility.IsValidVector3(spawnPosition))
@@ -447,7 +532,8 @@ namespace _Developers.Vitor
             trafficCarInstance.Init(_pathGenerator.pathCreatorInstance,
                 spawnDistance,
                 spawnDirection);
-            ConfigureSpawnedLane(trafficCarInstance, insideTunnel);
+            ConfigureSpawnedLane(trafficCarInstance, insideTunnel, lane);
+            ApplyTrafficCollisionRules(trafficCarInstance);
 
             VehicleSpacing.Register(trafficCarInstance.GetHashCode(), spawnDistance, trafficCarInstance.speed, spawnDirection);
             spawned.Add(trafficCarInstance);
@@ -458,43 +544,91 @@ namespace _Developers.Vitor
             LimitTrafficEngineAudio(trafficCarInstance);
         }
 
-        int ChooseDirection()
+        float PickLaneOffset(bool insideTunnel)
         {
-            if (GameDifficulty.Current == DifficultyMode.Chaos)
-                return Random.Range(0, 2) < 0.5f ? -1 : 1;
-            if (GameDifficulty.Current == DifficultyMode.Hard)
-                return hardSameDestination ? 1 : -1;
-            return -1;
+            // Bias outer curb so hugging the border is no longer free; keep some inner offsets.
+            bool left = spawnSequence % 2 == 0;
+            spawnSequence++;
+            bool outer = Random.value < 0.72f;
+            float lane;
+            if (left)
+                lane = outer ? Random.Range(-4.35f, -3.55f) : Random.Range(-2.25f, -1.35f);
+            else
+                lane = outer ? Random.Range(3.55f, 4.35f) : Random.Range(1.35f, 2.25f);
+
+            if (insideTunnel)
+                lane = Mathf.Clamp(lane, -2.4f, 2.4f);
+            return lane;
         }
 
-        void ConfigureSpawnedLane(TrafficCarFollowPath car, bool insideTunnel)
+        int ChooseDirectionForLane(float lane)
+        {
+            switch (GameDifficulty.Current)
+            {
+                case DifficultyMode.Easy:
+                    return 1; // same as player
+                case DifficultyMode.Medium:
+                    return -1; // opposite
+                case DifficultyMode.Hard:
+                    // Left descends (oncoming), right ascends (with player).
+                    return lane < 0f ? -1 : 1;
+                case DifficultyMode.Chaos:
+                default:
+                {
+                    // Two-way baseline like Hard, with occasional wrong-way cars to force swerves.
+                    int dir = lane < 0f ? -1 : 1;
+                    if (Random.value < 0.18f)
+                        dir = -dir;
+                    return dir;
+                }
+            }
+        }
+
+        void ConfigureSpawnedLane(TrafficCarFollowPath car, bool insideTunnel, float lane)
         {
             if (car == null)
                 return;
 
-            float lane;
-            bool changeLane = false;
-            float limit = insideTunnel ? 2.4f : 4.2f;
-
-            if (GameDifficulty.Current == DifficultyMode.Chaos)
-            {
-                int pick = Random.Range(0, 3);
-                lane = pick == 0 ? -2.4f : pick == 1 ? 0f : 2.4f;
-            }
-            else
-            {
-                bool left = spawnSequence % 2 == 0;
-                spawnSequence++;
-                lane = left ? -3.6f : 3.6f;
-                changeLane = GameDifficulty.Current == DifficultyMode.Hard && hardSameDestination;
-            }
-
+            float limit = insideTunnel ? 2.4f : 4.5f;
+            bool changeLane = GameDifficulty.Current == DifficultyMode.Chaos;
             if (insideTunnel)
                 lane = Mathf.Clamp(lane, -2.4f, 2.4f);
 
             car.ConfigureLane(lane, changeLane, limit);
             if (insideTunnel)
                 car.lateralLimit = Mathf.Min(car.lateralLimit, 2.6f);
+        }
+
+        void ApplyTrafficCollisionRules(TrafficCarFollowPath newborn)
+        {
+            if (newborn == null)
+                return;
+
+            bool chaos = GameDifficulty.Current == DifficultyMode.Chaos;
+            Collider[] newbornCols = newborn.GetComponentsInChildren<Collider>(true);
+            if (newbornCols == null || newbornCols.Length == 0)
+                return;
+
+            for (int i = 0; i < spawned.Count; i++)
+            {
+                TrafficCarFollowPath other = spawned[i];
+                if (other == null)
+                    continue;
+
+                Collider[] otherCols = other.GetComponentsInChildren<Collider>(true);
+                for (int a = 0; a < newbornCols.Length; a++)
+                {
+                    if (newbornCols[a] == null || newbornCols[a].isTrigger)
+                        continue;
+                    for (int b = 0; b < otherCols.Length; b++)
+                    {
+                        if (otherCols[b] == null || otherCols[b].isTrigger)
+                            continue;
+                        // Non-chaos traffic ghosts through each other; Chaos keeps real collisions.
+                        Physics.IgnoreCollision(newbornCols[a], otherCols[b], !chaos);
+                    }
+                }
+            }
         }
 
         private void DisableTrafficListeners(TrafficCarFollowPath trafficCar)

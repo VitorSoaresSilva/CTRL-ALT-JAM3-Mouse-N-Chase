@@ -98,6 +98,7 @@ public class PursuitMission : MonoBehaviour
         ActivateMissionHuds(true);
         StartCoroutine(SpawnPursuitEnemiesWhenAllowed());
 
+        MissionPowerUpLanes.Reset();
         StartCoroutine(EnsurePursuitSpeedPowerUpSpawning());
     }
 
@@ -170,6 +171,7 @@ public class PursuitMission : MonoBehaviour
         }
 
         timeRemaining = missionTimeLimit - (Time.time - missionStartTime);
+        MissionPowerUpLanes.RestyleSharedPickupsIfChanged();
         UpdateTimerDisplay();
         TryPlayTimeWarning();
 
@@ -321,12 +323,13 @@ public class PursuitMission : MonoBehaviour
             Vector3 point = path.GetPointAtDistance(dst, EndOfPathInstruction.Loop);
             Quaternion rot = path.GetRotationAtDistance(dst, EndOfPathInstruction.Loop);
             Vector3 normal = path.GetNormalAtDistance(dst, EndOfPathInstruction.Loop);
-            point += normal * Random.Range(-1.5f, 1.5f);
+            point += normal * MissionPowerUpLanes.OffsetForLane(MissionPowerUpLanes.NextLane());
             point.y += heightOffset;
 
             Quaternion rotation = rot * Quaternion.Euler(0f, 0f, 90f);
             Transform parent = powerUpHolder != null ? powerUpHolder : null;
             GameObject powerUp = Instantiate(prefab, point, rotation, parent);
+            MissionPowerUpLanes.ApplyScale(powerUp);
             spawnedSpeedPowerUps.Add(powerUp);
         }
 

@@ -35,6 +35,7 @@ namespace _Developers.Vitor
         float rightLane = 3.6f;
         bool allowLaneChange;
         float nextLaneChangeTime;
+        float nextSwerveTime;
         Quaternion visualRestRotation = Quaternion.identity;
         Quaternion movingRestRotation = Quaternion.identity;
         bool laneConfigured;
@@ -72,17 +73,17 @@ namespace _Developers.Vitor
         public void ConfigureLane(float laneX, bool canChangeLane, float laneLimit)
         {
             targetLane = Mathf.Clamp(laneX, -laneLimit, laneLimit);
-            leftLane = -Mathf.Abs(laneX) < -0.1f ? -Mathf.Abs(laneX) : -3.6f;
-            rightLane = Mathf.Abs(leftLane);
-            if (Mathf.Abs(laneX) < 0.2f)
+            // Keep a stable hold on the chosen offset; only lane-changers use full side bounds.
+            float hold = Mathf.Max(1.2f, Mathf.Abs(targetLane));
+            if (canChangeLane)
             {
-                leftLane = -Mathf.Min(3.6f, laneLimit);
-                rightLane = Mathf.Min(3.6f, laneLimit);
+                leftLane = -Mathf.Min(4.0f, laneLimit);
+                rightLane = Mathf.Min(4.0f, laneLimit);
             }
             else
             {
-                leftLane = -Mathf.Min(Mathf.Abs(laneX), laneLimit);
-                rightLane = Mathf.Min(Mathf.Abs(laneX), laneLimit);
+                leftLane = -Mathf.Min(hold, laneLimit);
+                rightLane = Mathf.Min(hold, laneLimit);
             }
 
             allowLaneChange = canChangeLane;
@@ -99,6 +100,25 @@ namespace _Developers.Vitor
         }
 
         public float LaneX => movingPart != null ? movingPart.localPosition.x : targetLane;
+        public int PathDirection => Mathf.RoundToInt(_direction);
+
+        /// <summary>Chaos / near-miss: dodge sideways so traffic can bump and weave.</summary>
+        public void SwerveAwayFrom(float otherLaneX)
+        {
+            if (movingPart == null || Time.time < nextSwerveTime)
+                return;
+
+            float away = LaneX >= otherLaneX ? 1f : -1f;
+            float curb = LaneX >= 0f ? rightLane : leftLane;
+            float desired = Mathf.Clamp(LaneX + away * Random.Range(1.6f, 2.6f), -lateralLimit, lateralLimit);
+            if (Mathf.Abs(desired) < 0.35f)
+                desired = Mathf.Clamp(curb, -lateralLimit, lateralLimit);
+
+            targetLane = desired;
+            allowLaneChange = true;
+            nextSwerveTime = Time.time + Random.Range(0.7f, 1.4f);
+            nextLaneChangeTime = Time.time + Random.Range(1.2f, 2.4f);
+        }
 
         void PlaceOnPath()
         {

@@ -18,6 +18,17 @@ namespace _Developers.Vitor
 
         public float MoveSpeed => powerupSpeedOverride >= 0f ? powerupSpeedOverride : speed;
 
+        /// <summary>
+        /// When set, the player cannot travel past this path distance.
+        /// Used by Rescue so the hostage stays ahead.
+        /// </summary>
+        public float maxDistanceTravelled = -1f;
+
+        public void ClearMaxDistanceTravelled()
+        {
+            maxDistanceTravelled = -1f;
+        }
+
         public void SetPowerupSpeed(float overrideSpeed)
         {
             powerupSpeedOverride = overrideSpeed;
@@ -100,6 +111,8 @@ namespace _Developers.Vitor
                 }
 
                 distanceTravelled += MoveSpeed * Time.fixedDeltaTime;
+                if (maxDistanceTravelled >= 0f && distanceTravelled > maxDistanceTravelled)
+                    distanceTravelled = maxDistanceTravelled;
 
                 // Obter a nova posição do path
                 Vector3 newPosition = pathCreator.path.GetPointAtDistance(distanceTravelled, endOfPathInstruction) + new Vector3(0, yOffset, 0);

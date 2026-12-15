@@ -124,6 +124,8 @@ public class FastResponseMission : MonoBehaviour
         // Ativar HUDs específicos da missão
         ActivateMissionHuds(true);
 
+        MissionPowerUpLanes.Reset();
+
         // Garantir spawn obrigatório do SpeedPowerUp via MultipleObjectSpawner
         EnsureSpeedPowerUpSpawning();
     }
@@ -164,6 +166,9 @@ public class FastResponseMission : MonoBehaviour
                     GameObject powerUp = Instantiate(speedPowerUpPrefab, 
                         speedPowerUpSpawnPoints[i].position, 
                         Quaternion.identity);
+                    MissionPowerUpLanes.ApplyScale(powerUp);
+                    if (powerUp.GetComponent<MissionPowerUpLaneMark>() == null)
+                        powerUp.AddComponent<MissionPowerUpLaneMark>();
                     spawnedSpeedPowerUps.Add(powerUp);
                 }
             }
@@ -178,12 +183,14 @@ public class FastResponseMission : MonoBehaviour
                 float randomDistance = Random.Range(path.length * 0.2f, path.length * 0.9f);
                 Vector3 spawnPos = path.GetPointAtDistance(randomDistance, EndOfPathInstruction.Loop);
 
-                // Adicionar um offset lateral pequeno para não ficar exatamente na rota
                 Vector3 normalAtDistance = path.GetNormalAtDistance(randomDistance, EndOfPathInstruction.Loop);
-                float lateralOffset = Random.Range(-3f, 3f);
-                spawnPos += normalAtDistance * lateralOffset;
+                spawnPos += normalAtDistance * MissionPowerUpLanes.OffsetForLane(MissionPowerUpLanes.NextLane());
+                spawnPos.y += 1f;
 
                 GameObject powerUp = Instantiate(speedPowerUpPrefab, spawnPos, Quaternion.identity);
+                MissionPowerUpLanes.ApplyScale(powerUp);
+                if (powerUp.GetComponent<MissionPowerUpLaneMark>() == null)
+                    powerUp.AddComponent<MissionPowerUpLaneMark>();
                 spawnedSpeedPowerUps.Add(powerUp);
             }
             Debug.Log($"SpeedPowerUps spawados em {powerUpCount} pontos aleatórios do path");
@@ -207,6 +214,8 @@ public class FastResponseMission : MonoBehaviour
         // Early return se a missão já terminou
         if (missionEnded)
             return;
+
+        MissionPowerUpLanes.RestyleSharedPickupsIfChanged();
 
         // Atualizar UI de progresso em tempo real
         UpdateProgressDisplay();

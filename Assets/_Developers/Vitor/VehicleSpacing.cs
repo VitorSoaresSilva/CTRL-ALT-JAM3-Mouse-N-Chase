@@ -34,6 +34,19 @@ namespace _Developers.Vitor
             recentDespawns.Clear();
         }
 
+        public static void ClearRecentDespawns()
+        {
+            recentDespawns.Clear();
+        }
+
+        public static float PathGap(float a, float b)
+        {
+            float gap = Mathf.Abs(a - b);
+            if (PathLength > 1f)
+                gap = Mathf.Min(gap, Mathf.Abs(PathLength - gap));
+            return gap;
+        }
+
         public static void Register(int id, float distance, float speed, int direction)
         {
             Unregister(id);
@@ -163,7 +176,7 @@ namespace _Developers.Vitor
         {
             for (int i = recentDespawns.Count - 1; i >= 0; i--)
             {
-                if (Time.time - recentDespawns[i].time > 2.5f)
+                if (Time.time - recentDespawns[i].time > 1.1f)
                     recentDespawns.RemoveAt(i);
             }
         }

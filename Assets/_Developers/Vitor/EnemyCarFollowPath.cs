@@ -43,6 +43,9 @@ namespace _Developers.Vitor
         private bool useBossPacing;
         private float preferredLeadDistance = 35f;
 
+        // Rescue: pace against the player's base speed so boost/slow actually change the gap.
+        private bool useHostagePacing;
+
         private void OnEnable()
         {
             if (damage == null) damage = GetComponentInChildren<EnemyDamage>();
@@ -103,16 +106,52 @@ namespace _Developers.Vitor
         /// </summary>
         public void ConfigureHostagePacing()
         {
-            minSpeedDifference = 0.3f;
-            maxSpeedDifference = 1.8f;
-            minDistance = 8f;
-            maxDistance = 55f;
+            useHostagePacing = true;
+            minSpeedDifference = 0.4f;
+            maxSpeedDifference = 2.2f;
+            minDistance = 12f;
+            maxDistance = 42f;
             randomBoostChance = 0f;
-            damageSpeedBoost = 1.5f;
-            boostDuration = 1.2f;
-            negativeOffsetAfterBoost = -8f;
-            panicNudgeOffset = 3f;
-            panicNudgeDuration = 1.5f;
+            damageSpeedBoost = 1.2f;
+            boostDuration = 1f;
+            negativeOffsetAfterBoost = -12f;
+            panicNudgeOffset = 2.5f;
+            panicNudgeDuration = 1.2f;
+            // Stay in a side lane so the hostage is never stacked on the player.
+            lateralSpeed = 0f;
+            horizontalInput = 0f;
+            if (car != null)
+            {
+                Vector3 local = car.localPosition;
+                local.x = 3.2f;
+                car.localPosition = local;
+            }
+        }
+
+        /// <summary>
+        /// Instantly sync transform to the current path distance.
+        /// </summary>
+        public void SnapToPath()
+        {
+            if (pathCreator == null || pathCreator.path == null)
+                return;
+
+            Vector3 nextPosition = pathCreator.path.GetPointAtDistance(distanceTravelled, endOfPathInstruction) + new Vector3(0, yOffset, 0);
+            if (ValidationUtility.IsValidVector3(nextPosition))
+                transform.position = nextPosition;
+
+            Quaternion nextRotation = pathCreator.path.GetRotationAtDistance(distanceTravelled, endOfPathInstruction);
+            if (ValidationUtility.IsValidQuaternion(nextRotation))
+                transform.rotation = nextRotation;
+        }
+
+        public void PlaceAheadOfPlayer(float lead)
+        {
+            if (player == null)
+                return;
+            distanceTravelled = player.distanceTravelled + Mathf.Max(8f, lead);
+            SnapToPath();
+            VehicleSpacing.Update(GetHashCode(), distanceTravelled, speed, 1);
         }
 
         /// <summary>
@@ -181,9 +220,12 @@ namespace _Developers.Vitor
             }
 
             UpdateVelocity();
-            speed *= GameDifficulty.EnemySpeedScale;
+            // Hostage chase must track the player gap; difficulty scale would pull them into LOST.
+            if (!useHostagePacing)
+                speed *= GameDifficulty.EnemySpeedScale;
             VehicleSpacing.Update(GetHashCode(), distanceTravelled, speed, 1);
-            CheckRandomBoost();
+            if (!useHostagePacing)
+                CheckRandomBoost();
         }
 
         void OnPathChanged()
@@ -241,13 +283,15 @@ namespace _Developers.Vitor
             if (!isBoosted)
             {
                 float speedDifference = Mathf.Lerp(maxSpeedDifference, minSpeedDifference, Mathf.InverseLerp(minDistance, maxDistance, distance));
-                speed = player.speed - speedDifference + temporarySpeedOffset;
+                // Rescue paces from base speed so player boost/slow change the gap.
+                float pace = player.speed;
+                if (useHostagePacing && distance > maxDistance)
+                    speedDifference = Mathf.Lerp(minSpeedDifference, 5f, Mathf.InverseLerp(maxDistance, maxDistance + 25f, distance));
+                speed = pace - speedDifference + temporarySpeedOffset;
                 speed = Mathf.Max(speed, 1f);
 
-                if (distance < negativeOffsetAfterBoost)
-                {
+                if (!useHostagePacing && distance < negativeOffsetAfterBoost)
                     Boost();
-                }
             }
             else
             {

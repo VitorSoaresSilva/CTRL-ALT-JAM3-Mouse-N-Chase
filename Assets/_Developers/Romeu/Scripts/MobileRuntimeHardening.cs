@@ -144,8 +144,13 @@ public sealed class MobileRuntimeHardening : MonoBehaviour
 
     void ApplyPointGrassBudgetForLoadedScenes()
     {
+#if UNITY_ANDROID
+        // Android keeps Point Grass fully off. Do not restore or only thin it.
+        ApplyPointGrassToScene(disable: true);
+#else
         bool disable = _droppedToPerformant || QualitySettings.GetQualityLevel() <= QualityPerformant;
         ApplyPointGrassToScene(disable);
+#endif
     }
 
     static void ApplyPointGrassToScene(bool disable)

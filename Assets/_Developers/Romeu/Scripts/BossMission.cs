@@ -33,6 +33,11 @@ public class BossMission : MonoBehaviour
     private BossDropController dropController;
 
     public bool IsMissionEnded => missionEnded;
+    public static BossMission Active { get; private set; }
+    public int pianoHits;
+
+    [SerializeField] private GameObject pianoGroundEffectPrefab;
+    [SerializeField] private GameObject pianoPlayerEffectPrefab;
 
     void OnEnable()
     {
@@ -47,9 +52,58 @@ public class BossMission : MonoBehaviour
 
     void OnDisable()
     {
+        if (Active == this)
+            Active = null;
         if (dropController != null)
             dropController.StopDrops();
         RestoreHudLabel();
+    }
+
+    public void PlayPianoGroundImpact(Vector3 point)
+    {
+        BossDropController.SpawnBurst(point, new Color(0.55f, 0.45f, 0.35f), 1.1f);
+        GameObject prefab = pianoGroundEffectPrefab != null ? pianoGroundEffectPrefab : null;
+        if (prefab == null && dropController != null)
+            prefab = dropController.DropEffectPrefab;
+        if (prefab != null)
+        {
+            GameObject fx = Instantiate(prefab, point, Quaternion.identity);
+            Destroy(fx, 2.5f);
+        }
+    }
+
+    public void RegisterPianoPlayerHit(Vector3 point)
+    {
+        if (missionEnded)
+            return;
+
+        pianoHits++;
+        BossDropController.SpawnBurst(point, new Color(1f, 0.2f, 0.55f), 0.85f);
+        GameObject prefab = pianoPlayerEffectPrefab != null ? pianoPlayerEffectPrefab : null;
+        if (prefab == null && dropController != null)
+            prefab = dropController.DropEffectPrefab;
+        if (prefab != null)
+        {
+            GameObject fx = Instantiate(prefab, point, Quaternion.identity);
+            fx.transform.localScale = Vector3.one * 1.4f;
+            Destroy(fx, 2.5f);
+        }
+
+        Debug.Log($"[Boss] Piano hit player {pianoHits}/3");
+        if (pianoHits >= 3)
+            FailMission("Third piano impact");
+    }
+
+    private void FailMission(string reason)
+    {
+        if (missionEnded)
+            return;
+
+        missionEnded = true;
+        Debug.Log($"[Boss] Failed — {reason}");
+        OnMissionEnd();
+        if (gameplayManager != null)
+            gameplayManager.EndGameplay(false);
     }
 
     void Start()
@@ -57,6 +111,8 @@ public class BossMission : MonoBehaviour
         if (SceneControl.instance != null && SceneControl.instance.currentMission != MissionType.Boss)
             return;
 
+        Active = this;
+        pianoHits = 0;
         enemyInstances.Clear();
         hitsLanded = 0;
         destroyedEnemies = 0;
@@ -255,6 +311,9 @@ public class BossMission : MonoBehaviour
     {
         if (dropController != null)
             dropController.StopDrops();
+
+        if (Active == this)
+            Active = null;
 
         RestoreHudLabel();
         ActivateMissionHuds(false);

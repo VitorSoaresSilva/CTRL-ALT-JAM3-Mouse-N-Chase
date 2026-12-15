@@ -13,12 +13,12 @@ public class RescueMission : MonoBehaviour
     public EnemySpawner enemySpawner;
 
     [Header("Hostage / follow")]
-    [SerializeField] private float maxFollowDistance = 70f;
-    [SerializeField] private float riskFollowDistance = 40f;
-    [SerializeField] private float closeFollowDistance = 22f;
-    [SerializeField] private float closeWorldDistance = 18f;
-    [SerializeField] private float distanceGraceSeconds = 5f;
-    [SerializeField] private float farFailDelay = 1.25f;
+    [SerializeField] private float maxFollowDistance = 58f;
+    [SerializeField] private float riskFollowDistance = 34f;
+    [SerializeField] private float closeFollowDistance = 16f;
+    [SerializeField] private float closeWorldDistance = 14f;
+    [SerializeField] private float distanceGraceSeconds = 4f;
+    [SerializeField] private float farFailDelay = 2.25f;
     [SerializeField] private float tunnelWinRadius = 40f;
     [SerializeField] private float tunnelWinPathDistance = 45f;
 
@@ -72,11 +72,20 @@ public class RescueMission : MonoBehaviour
     private bool timerStarted;
     private bool rescueSpawnFinished;
 
-    private enum FollowZone { Safe, Close, Warning, Lost }
-    private FollowZone followZone = FollowZone.Safe;
+    private enum FollowZone { Far, Risk, Near, Lost }
+    private FollowZone followZone = FollowZone.Far;
     private float farZoneEnterTime = -1f;
+    // Closest allowed path gap — large enough that cars never stack visually.
+    private const float MinLead = 10f;
+    private const float ZoneHysteresis = 4f;
+    private const float SpawnLead = 42f;
+    private const float PathRegenLead = 36f;
+    private const float AlertGraceSeconds = 8f;
+    private bool chasePlaced;
+    private float chaseStartedAt = -1f;
 
     public bool IsMissionEnded => missionEnded;
+    public bool IsChaseActive => timerStarted && rescueSpawnFinished && !missionEnded;
     public static EnemyCarFollowPath ActiveHostageCarrier { get; private set; }
 
     void OnEnable()
@@ -95,6 +104,7 @@ public class RescueMission : MonoBehaviour
         if (ActiveHostageCarrier == hostageCarrier)
             ActiveHostageCarrier = null;
         UnhookPlayerDamage();
+        ClearPlayerChaseLimit();
     }
 
     void Start()
@@ -109,7 +119,8 @@ public class RescueMission : MonoBehaviour
         roadblockActive = false;
         tunnelSpawned = false;
         pathRegenGraceUntil = 0f;
-        followZone = FollowZone.Safe;
+        followZone = FollowZone.Far;
+        chasePlaced = false;
         currentPathGap = 0f;
         timePenaltySeconds = 0f;
         farZoneEnterTime = -1f;
@@ -158,15 +169,30 @@ public class RescueMission : MonoBehaviour
 
     private IEnumerator SpawnRescueEnemiesWhenAllowed()
     {
-        yield return GameplayManager.WaitUntilVehicleSpawnAllowed();
-        if (missionEnded)
+        // Wait for the full intro (audio + camera) so the hostage appears ahead of the live player.
+        if (gameplayManager != null)
+        {
+            while (!gameplayManager.isIntroPlaying && !gameplayManager.HasGameplayEnded)
+                yield return null;
+            while (gameplayManager.isIntroPlaying && !gameplayManager.HasGameplayEnded)
+                yield return null;
+        }
+        else
+        {
+            yield return GameplayManager.WaitUntilVehicleSpawnAllowed();
+        }
+
+        if (missionEnded || (gameplayManager != null && gameplayManager.HasGameplayEnded))
             yield break;
 
         EnemyCarFollowPath[] toSpawn = PickSingleHostagePrefab();
         if (enemySpawner != null)
             enemyInstances.AddRange(enemySpawner.SpawnEnemies(toSpawn));
         SetupSpawnedEnemies();
+        PlaceHostageForChase();
         rescueSpawnFinished = true;
+        chasePlaced = true;
+        chaseStartedAt = Time.time;
     }
 
     private IEnumerator BeginTimerAfterIntro()
@@ -218,7 +244,7 @@ public class RescueMission : MonoBehaviour
         if (elapsed >= distanceGraceSeconds && !inPathGrace)
             CheckFollowDistance();
 
-        KeepHostageAheadOfPlayer();
+        KeepPlayerFromPassingHostage();
 
         if (!tunnelSpawned)
             TryActivateRoadblock();
@@ -230,17 +256,93 @@ public class RescueMission : MonoBehaviour
     }
 
     /// <summary>
-    /// Só recoloca se o sequestrador estiver ATRÁS do player — nunca quando o player
-    /// está gerenciando distância de perto (slow powerup).
+    /// Puts the hostage clearly ahead in a side lane and snaps its transform.
     /// </summary>
-    private void KeepHostageAheadOfPlayer()
+    private void PlaceHostageForChase(float lead = -1f)
+    {
+        if (hostageCarrier == null)
+            return;
+
+        float targetLead = lead > 0f ? lead : SpawnLead;
+        hostageCarrier.PlaceAheadOfPlayer(targetLead);
+        chasePlaced = true;
+        followZone = FollowZone.Far;
+        farZoneEnterTime = -1f;
+        currentPathGap = targetLead;
+        Debug.Log($"[Rescue] Hostage placed ahead by {targetLead:F0}");
+    }
+
+    /// <summary>
+    /// Caps the player so the hostage stays ahead with a natural gap (no car stacking).
+    /// </summary>
+    private void KeepPlayerFromPassingHostage()
     {
         if (hostageCarrier == null || hostageCarrier.player == null)
             return;
 
-        float lead = hostageCarrier.distanceTravelled - hostageCarrier.player.distanceTravelled;
-        if (lead < 0f)
-            hostageCarrier.distanceTravelled = hostageCarrier.player.distanceTravelled + 35f;
+        var follow = hostageCarrier.player;
+        float lead = hostageCarrier.distanceTravelled - follow.distanceTravelled;
+
+        if (!chasePlaced || lead < MinLead * 0.5f)
+        {
+            PlaceHostageForChase(SpawnLead);
+            lead = hostageCarrier.distanceTravelled - follow.distanceTravelled;
+        }
+        else if (lead < MinLead)
+        {
+            hostageCarrier.distanceTravelled = follow.distanceTravelled + MinLead;
+            hostageCarrier.SnapToPath();
+            lead = MinLead;
+        }
+
+        // Soft cap so pacing/panic never drifts into an instant LOST fail after intro.
+        float maxLead = Mathf.Max(MinLead + 4f, maxFollowDistance - 6f);
+        if (lead > maxLead)
+        {
+            hostageCarrier.distanceTravelled = follow.distanceTravelled + maxLead;
+            hostageCarrier.SnapToPath();
+            lead = maxLead;
+        }
+
+        follow.maxDistanceTravelled = hostageCarrier.distanceTravelled - MinLead;
+        if (follow.distanceTravelled > follow.maxDistanceTravelled)
+            follow.distanceTravelled = follow.maxDistanceTravelled;
+    }
+
+    private void ClearPlayerChaseLimit()
+    {
+        if (playerCar != null && playerCar.Follow != null)
+        {
+            playerCar.Follow.ClearMaxDistanceTravelled();
+            playerCar.Follow.ClearPowerupSpeed();
+        }
+
+        if (RescueNpcBoostPowerUp.ActiveCoroutine != null && playerCar != null)
+        {
+            playerCar.StopCoroutine(RescueNpcBoostPowerUp.ActiveCoroutine);
+            RescueNpcBoostPowerUp.ActiveCoroutine = null;
+        }
+
+        if (RescueNpcSlowPowerUp.ActiveCoroutine != null && playerCar != null)
+        {
+            playerCar.StopCoroutine(RescueNpcSlowPowerUp.ActiveCoroutine);
+            RescueNpcSlowPowerUp.ActiveCoroutine = null;
+        }
+    }
+
+    /// <summary>
+    /// Speed pickups never fail the mission — they only apply while the chase is live.
+    /// </summary>
+    public bool TryAcceptSpeedPowerUp()
+    {
+        if (missionEnded)
+            return false;
+
+        // Intro still running: ignore pickups so a spawn under the car does not consume them early.
+        if (!timerStarted || !rescueSpawnFinished)
+            return false;
+
+        return true;
     }
 
     /// <summary>
@@ -302,6 +404,7 @@ public class RescueMission : MonoBehaviour
         hostageCarrier = enemy;
         ActiveHostageCarrier = enemy;
         enemy.ConfigureHostagePacing();
+        PlaceHostageForChase(SpawnLead);
 
         if (enemy.GetComponent<HostageMarker>() == null)
             enemy.gameObject.AddComponent<HostageMarker>();
@@ -364,10 +467,12 @@ public class RescueMission : MonoBehaviour
 
     private void OnHostageHit()
     {
-        if (missionEnded)
+        if (missionEnded || !timerStarted || !rescueSpawnFinished)
             return;
 
-        FailMission("Hit hostage carrier — risk to hostage");
+        // Collision fails while approaching or alongside. A scrape farther out still risks the hostage.
+        if (followZone == FollowZone.Risk || followZone == FollowZone.Near || followZone == FollowZone.Far)
+            FailMission("Hit hostage carrier — risk to hostage");
     }
 
     private void CheckFollowDistance()
@@ -376,27 +481,11 @@ public class RescueMission : MonoBehaviour
             return;
 
         float lead = hostageCarrier.distanceTravelled - hostageCarrier.player.distanceTravelled;
-        currentPathGap = Mathf.Abs(lead);
+        currentPathGap = Mathf.Max(0f, lead);
 
         float worldDist = Vector3.Distance(
             hostageCarrier.transform.position,
             hostageCarrier.player.transform.position);
-
-        bool isClose = currentPathGap <= closeFollowDistance || worldDist <= closeWorldDistance;
-
-        // No clímax do bloqueio: só avisa, não falha
-        if (roadblockActive)
-        {
-            if (isClose)
-                followZone = FollowZone.Close;
-            else if (currentPathGap > riskFollowDistance)
-                followZone = FollowZone.Warning;
-            else
-                followZone = FollowZone.Safe;
-            farZoneEnterTime = -1f;
-            TryPlayEscapeAlert();
-            return;
-        }
 
         if (currentPathGap > maxFollowDistance)
         {
@@ -411,23 +500,39 @@ public class RescueMission : MonoBehaviour
         }
 
         farZoneEnterTime = -1f;
-
-        // Perto do NPC → FAR (risco de bater no refém)
-        if (isClose)
-            followZone = FollowZone.Close;
-        else if (currentPathGap > riskFollowDistance)
-            followZone = FollowZone.Warning;
-        else
-            followZone = FollowZone.Safe;
-
+        followZone = ResolveZone(currentPathGap, worldDist);
         TryPlayEscapeAlert();
+    }
+
+    private FollowZone ResolveZone(float lead, float worldDist)
+    {
+        float nearLimit = closeFollowDistance;
+        float farLimit = riskFollowDistance;
+
+        if (followZone == FollowZone.Near)
+            nearLimit += ZoneHysteresis;
+        if (followZone == FollowZone.Far)
+            farLimit -= ZoneHysteresis;
+        else if (followZone == FollowZone.Risk)
+            farLimit += ZoneHysteresis;
+
+        bool isNear = lead <= nearLimit || worldDist <= closeWorldDistance;
+        if (isNear)
+            return FollowZone.Near;
+        if (lead > farLimit)
+            return FollowZone.Far;
+        return FollowZone.Risk;
     }
 
     private void TryPlayEscapeAlert()
     {
         if (alertStopPlayed)
             return;
-        if (followZone != FollowZone.Warning && followZone != FollowZone.Lost)
+        // Don't fire the "stop them" VO right as the chase starts — it feels like an instant fail.
+        if (chaseStartedAt < 0f || Time.time - chaseStartedAt < AlertGraceSeconds)
+            return;
+        // Only the real escape (LOST) should shout; RISK is a HUD warning only.
+        if (followZone != FollowZone.Lost)
             return;
 
         alertStopPlayed = true;
@@ -592,25 +697,20 @@ public class RescueMission : MonoBehaviour
         string zone;
         Color color = Color.white;
 
-        if (roadblockActive && followZone != FollowZone.Close && followZone != FollowZone.Warning)
+        if (followZone == FollowZone.Lost)
         {
-            zone = "ROADBLOCK";
-            color = new Color(0.35f, 1f, 0.45f);
-        }
-        else if (followZone == FollowZone.Lost)
-        {
-            zone = "FAR!";
+            zone = "LOST";
             color = Color.red;
         }
-        else if (followZone == FollowZone.Warning)
+        else if (followZone == FollowZone.Near)
+        {
+            zone = "NEAR";
+            color = new Color(1f, 0.85f, 0.2f);
+        }
+        else if (followZone == FollowZone.Risk)
         {
             zone = "RISK";
             color = new Color(1f, 0.55f, 0.1f);
-        }
-        else if (followZone == FollowZone.Close)
-        {
-            zone = "FAR";
-            color = new Color(1f, 0.85f, 0.2f);
         }
         else if (roadblockActive)
         {
@@ -619,7 +719,7 @@ public class RescueMission : MonoBehaviour
         }
         else
         {
-            zone = "SAFE";
+            zone = "FAR";
             color = Color.white;
         }
 
@@ -666,10 +766,18 @@ public class RescueMission : MonoBehaviour
         if (rescueNpcBoostPrefab == null && rescueNpcSlowPrefab == null)
         {
             Debug.LogWarning("[Rescue] Nenhum prefab de NPC powerup configurado!");
-            // Still enable global spawner for Health/Shield
-            ConfigureGlobalSpawnerForRescue();
+            // Still enable global spawner for Health/Shield after intro.
+            yield return GameplayManager.WaitUntilVehicleSpawnAllowed();
+            if (!missionEnded)
+                ConfigureGlobalSpawnerForRescue();
             yield break;
         }
+
+        // Same timing as the hostage: after the whole intro, not mid-camera.
+        while (rescueSpawnFinished == false && !missionEnded)
+            yield return null;
+        if (missionEnded)
+            yield break;
 
         yield return new WaitUntil(() =>
             PathGenerator.instance != null
@@ -743,12 +851,7 @@ public class RescueMission : MonoBehaviour
 
         // Path/túnel mudou: sincroniza NPC e evita fail falso por distância
         pathRegenGraceUntil = Time.time + 3f;
-        if (hostageCarrier != null && hostageCarrier.player != null)
-            hostageCarrier.distanceTravelled = hostageCarrier.player.distanceTravelled + 40f;
-
-        farZoneEnterTime = -1f;
-        if (followZone == FollowZone.Lost)
-            followZone = FollowZone.Safe;
+        PlaceHostageForChase(PathRegenLead);
 
         // Reaplica polícia no túnel reposicionado (igual Fast Response no fim)
         if (tunnelSpawned)
@@ -839,6 +942,7 @@ public class RescueMission : MonoBehaviour
             hostageCarrier.damage.onDamage -= OnHostageHit;
 
         UnhookPlayerDamage();
+        ClearPlayerChaseLimit();
         UnsubscribePath();
         ActivateMissionHuds(false);
         CleanupSpawnedPowerUps();
