@@ -64,6 +64,7 @@ sysinfo.txt
 # Android release signing / secrets (never commit)
 *.keystore
 *.jks
+!user.keystore
 **/SECRETS.local.md
 **/signing.env
 **/ANDROID_RELEASE_SECRETS.local.md

@@ -7,7 +7,7 @@
   <files />
   <settings>
     <setting name="androidAbis" value="arm64-v8a" />
-    <setting name="bundleId" value="com.codeitgamestudio.mousenchase" />
+    <setting name="bundleId" value="com.CodeITGameStudio.MouseNChase" />
     <setting name="gradleBuildEnabled" value="True" />
     <setting name="gradlePropertiesTemplateEnabled" value="True" />
     <setting name="gradleTemplateEnabled" value="True" />

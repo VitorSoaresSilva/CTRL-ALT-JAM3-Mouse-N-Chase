@@ -1,6 +1,6 @@
 ﻿# Android release signing (Mouse 'n Chase)
 
-Package: `com.codeitgamestudio.mousenchase`  
+Package: `com.CodeITGameStudio.MouseNChase`  
 Alias: `mousenchase`  
 Keystore (outside git): `D:\Eduardo\Documents\MouseNChase-AndroidSigning\mousenchase-release.keystore`
 

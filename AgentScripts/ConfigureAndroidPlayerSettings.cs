@@ -16,7 +16,7 @@ public static class ConfigureAndroidPlayerSettings
         PlayerSettings.productName = "Mouse 'n Chase";
         PlayerSettings.bundleVersion = "0.4.0";
 
-        PlayerSettings.SetApplicationIdentifier(android, "com.codeitgamestudio.mousenchase");
+        PlayerSettings.SetApplicationIdentifier(android, "com.CodeITGameStudio.MouseNChase");
         PlayerSettings.Android.bundleVersionCode = Math.Max(1, PlayerSettings.Android.bundleVersionCode);
 
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);

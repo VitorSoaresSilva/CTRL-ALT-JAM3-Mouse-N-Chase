@@ -6,7 +6,7 @@
 |--------|----------------|
 | Developer / company | Code IT Game Studio |
 | Product name | Mouse 'n Chase |
-| Package name | `com.codeitgamestudio.mousenchase` |
+| Package name | `com.CodeITGameStudio.MouseNChase` |
 | Version name | `0.4.0` |
 | Version code (start) | `1` (`AndroidBundleVersionCode`) — bump on every AAB upload |
 | Unity | 6000.7 + URP |
@@ -24,7 +24,7 @@
 - [ ] Developer account active (one-time registration fee paid, identity verified if prompted).
 - [ ] Release keystore backed up offline (outside git). Same keystore must sign all future updates.
 - [ ] Signed **AAB** smoke-tested (device or `bundletool`) for: MainMenu → PoliceStation → mission → biomes → GameOver; steer touch; pause/Back; landscape; audio pause.
-- [ ] Confirm AAB package is exactly `com.codeitgamestudio.mousenchase` (see Player Settings / APK Analyzer).
+- [ ] Confirm AAB package is exactly `com.CodeITGameStudio.MouseNChase` (see Player Settings / APK Analyzer).
 - [ ] Confirm `versionName` = `0.4.0` and `versionCode` ≥ 1; increase `versionCode` for each new upload.
 
 ---
@@ -40,10 +40,10 @@
 
 ### Package name warning (critical)
 
-- The **application ID / package name** is set by the first uploaded AAB artifact: `com.codeitgamestudio.mousenchase`.
+- The **application ID / package name** is set by the first uploaded AAB artifact: `com.CodeITGameStudio.MouseNChase`.
 - **You cannot change the package name** on that Play listing after the first upload. A wrong ID means a new app listing (new users, new reviews, new package).
 - Before the **first** upload to any track:
-  - [ ] Double-check Unity Android package = `com.codeitgamestudio.mousenchase`
+  - [ ] Double-check Unity Android package = `com.CodeITGameStudio.MouseNChase`
   - [ ] Open the AAB with APK Analyzer / `bundletool dump manifest` and verify `package=`
   - [ ] Do **not** upload a debug/template package (historical template was `com.UnityTechnologies...`)
 
@@ -324,7 +324,7 @@ Internal testing only: Data safety display exemption exists for **exclusive** in
 |------|----------------------------|
 | Artifact | **Android App Bundle (.aab)** — not a dual-APK Play upload |
 | Signing | Play App Signing recommended; upload key = your release keystore |
-| Package | `com.codeitgamestudio.mousenchase` |
+| Package | `com.CodeITGameStudio.MouseNChase` |
 | `versionName` | `0.4.0` (string users see) |
 | `versionCode` | Integer; must **strictly increase** every upload (`AndroidBundleVersionCode`) |
 | Min SDK | 26 |
@@ -344,7 +344,7 @@ Upload checklist:
 ## 9. End-to-end Console checklist (execute in order)
 
 1. [ ] Create app (Game, free, policies accepted).
-2. [ ] Set package via **first correct AAB** only (`com.codeitgamestudio.mousenchase`).
+2. [ ] Set package via **first correct AAB** only (`com.CodeITGameStudio.MouseNChase`).
 3. [ ] Fill store listing EN + PT-BR (title, short, full) — copy from §3.
 4. [ ] Upload phone landscape screenshots, feature graphic 1024×500, 512 icon — §4.
 5. [ ] Category Racing (+ Casual).
@@ -381,4 +381,4 @@ Upload checklist:
 - [Preview assets (icon, feature graphic, screenshots)](https://support.google.com/googleplay/android-developer/answer/9866151)
 - [Prepare app for review](https://support.google.com/googleplay/android-developer/answer/9859455)
 
-*Last updated for plan Fase 7 — package `com.codeitgamestudio.mousenchase`, version 0.4.0. Re-audit SDKs and Play policy links before each store submission.*
+*Last updated for plan Fase 7 — package `com.CodeITGameStudio.MouseNChase`, version 0.4.0. Re-audit SDKs and Play policy links before each store submission.*
