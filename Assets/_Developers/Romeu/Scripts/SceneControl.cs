@@ -96,11 +96,31 @@ public class SceneControl : Singleton<SceneControl>
         if (root != null && root.localScale == Vector3.zero)
             root.localScale = Vector3.one;
 
+        // Never show menu hand/cursor over the loading artwork.
+        HideLoadingCursors(visible);
+
         loadingCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
         loadingCanvas.overrideSorting = true;
         loadingCanvas.sortingOrder = Mathf.Max(loadingCanvas.sortingOrder, 100);
         loadingCanvas.enabled = true;
         loadingCanvas.gameObject.SetActive(visible);
+    }
+
+    static void HideLoadingCursors(bool loadingVisible)
+    {
+        var pointers = Object.FindObjectsByType<UIPointer>(FindObjectsInactive.Include);
+        for (int i = 0; i < pointers.Length; i++)
+        {
+            if (pointers[i] != null)
+                pointers[i].gameObject.SetActive(!loadingVisible);
+        }
+
+        // Extra pointing-hand deco under loading (if present) must stay hidden.
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
+        {
+            if (t != null && t.name == "LoadingHighlight")
+                t.gameObject.SetActive(false);
+        }
     }
 
     public void AddGameplayManager(GameplayManager manager)

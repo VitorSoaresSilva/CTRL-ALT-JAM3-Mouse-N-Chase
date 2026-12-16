@@ -75,6 +75,17 @@ public class MenuSettingsPanel : MonoBehaviour
         return canvases.Length > 0 ? canvases[0] : null;
     }
 
+    static UIPointer FindHandPointer()
+    {
+        var pointers = Object.FindObjectsByType<UIPointer>(FindObjectsInactive.Include);
+        for (int i = 0; i < pointers.Length; i++)
+        {
+            if (pointers[i] != null && pointers[i].name == "HandPointer")
+                return pointers[i];
+        }
+        return pointers.Length > 0 ? pointers[0] : null;
+    }
+
     void OnDestroy()
     {
         if (instance == this)
@@ -84,7 +95,7 @@ public class MenuSettingsPanel : MonoBehaviour
     void Build(Canvas canvas)
     {
         TMP_FontAsset font = FindFont();
-        handPointer = Object.FindObjectOfType<UIPointer>();
+        handPointer = FindHandPointer();
         RestyleSidePanel(canvas.transform, font);
         optionsButton = EnsureOptionsJournalButton(canvas.transform, font);
         BuildSettingsDialog(canvas.transform, font);
@@ -101,12 +112,28 @@ public class MenuSettingsPanel : MonoBehaviour
         if (side == null)
             return;
 
-        // Cover the baked "Controls" header on the slip; no replacement title.
-        CoverSideTitle(side);
+        // Shrink + crop the empty header so the slip hugs the content.
+        var sideRect = side as RectTransform;
+        if (sideRect != null)
+        {
+            sideRect.sizeDelta = new Vector2(400f, 360f);
+            sideRect.anchoredPosition = new Vector2(sideRect.anchoredPosition.x, 20f);
+        }
+        CropSidePaperHeader(side);
 
         Transform left = side.Find("Left");
         if (left != null)
             left.gameObject.SetActive(false);
+
+        var logo = side.Find("MnC Logo") as RectTransform;
+        if (logo != null)
+        {
+            logo.anchorMin = new Vector2(0.5f, 0f);
+            logo.anchorMax = new Vector2(0.5f, 0f);
+            logo.pivot = new Vector2(0.5f, 0.5f);
+            logo.anchoredPosition = new Vector2(0f, 100f);
+            logo.sizeDelta = new Vector2(180f, 180f);
+        }
 
         Transform right = side.Find("Right");
         if (right == null)
@@ -115,12 +142,12 @@ public class MenuSettingsPanel : MonoBehaviour
         var rightRect = right as RectTransform;
         if (rightRect != null)
         {
-            rightRect.anchorMin = new Vector2(0.5f, 0.5f);
-            rightRect.anchorMax = new Vector2(0.5f, 0.5f);
-            rightRect.pivot = new Vector2(0.5f, 0.5f);
-            // Visual center of the slip above the logo (keep parent slip tilt).
-            rightRect.anchoredPosition = new Vector2(0f, 35f);
-            rightRect.sizeDelta = new Vector2(420f, 130f);
+            rightRect.anchorMin = new Vector2(0.5f, 1f);
+            rightRect.anchorMax = new Vector2(0.5f, 1f);
+            rightRect.pivot = new Vector2(0.5f, 1f);
+            // Just under the cropped header, above the logo.
+            rightRect.anchoredPosition = new Vector2(0f, -55f);
+            rightRect.sizeDelta = new Vector2(340f, 100f);
             rightRect.localRotation = Quaternion.identity;
             rightRect.localScale = Vector3.one;
         }
@@ -249,10 +276,11 @@ public class MenuSettingsPanel : MonoBehaviour
         var vlg = journal.GetComponent<VerticalLayoutGroup>();
         if (vlg != null)
         {
-            vlg.spacing = 12f;
+            vlg.spacing = 8f;
             var pad = vlg.padding;
-            pad.top = 100;
-            pad.bottom = 16;
+            // TitleJournal bakes the masthead + rule into the top ~280px of the sprite.
+            pad.top = 300;
+            pad.bottom = 6;
             vlg.padding = pad;
         }
 
@@ -263,12 +291,12 @@ public class MenuSettingsPanel : MonoBehaviour
                 continue;
             if (child.GetComponent<Button>() == null)
                 continue;
-            child.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 140f);
+            child.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 110f);
             var le = child.GetComponent<LayoutElement>();
             if (le == null)
                 le = child.gameObject.AddComponent<LayoutElement>();
-            le.preferredHeight = 140f;
-            le.minHeight = 140f;
+            le.preferredHeight = 110f;
+            le.minHeight = 110f;
         }
 
         RefreshJournalPointerAnchors(journal);
@@ -462,7 +490,8 @@ public class MenuSettingsPanel : MonoBehaviour
         var ui = go.GetComponent<UIButton>();
         if (handPointer != null)
         {
-            Vector3 pointerPos = new Vector3(position.x - size.x * 0.5f - 40f, position.y - 10f, 0f);
+            // Hand points left, so it sits to the right of the option.
+            Vector3 pointerPos = new Vector3(position.x + size.x * 0.5f + 55f, position.y - 10f, 0f);
             ui.SetPointerAnchor(handPointer, pointerPos, DefaultPointerRot);
         }
 
@@ -508,7 +537,7 @@ public class MenuSettingsPanel : MonoBehaviour
 
         var ui = go.GetComponent<UIButton>();
         if (handPointer != null)
-            ui.SetPointerAnchor(handPointer, new Vector3(position.x - 40f, position.y - 20f, 0f), DefaultPointerRot);
+            ui.SetPointerAnchor(handPointer, new Vector3(position.x + size.x * 0.5f + 55f, position.y - 10f, 0f), DefaultPointerRot);
 
         return button;
     }
@@ -578,25 +607,40 @@ public class MenuSettingsPanel : MonoBehaviour
         return null;
     }
 
-    void CoverSideTitle(Transform side)
+    void CropSidePaperHeader(Transform side)
     {
-        Transform existing = side.Find("SideTitleCover");
+        Transform oldCover = side.Find("SideTitleCover");
+        if (oldCover != null)
+            Destroy(oldCover.gameObject);
+
+        var hostImage = side.GetComponent<Image>();
+        if (hostImage == null)
+            return;
+
+        if (side.GetComponent<RectMask2D>() == null)
+            side.gameObject.AddComponent<RectMask2D>();
+
+        Transform existing = side.Find("PaperBg");
         if (existing != null)
             Destroy(existing.gameObject);
 
-        // Match the cream slip so the printed Controls/Opções header disappears.
-        var cover = new GameObject("SideTitleCover", typeof(RectTransform), typeof(Image));
-        cover.transform.SetParent(side, false);
-        cover.transform.SetAsLastSibling();
-        var coverRect = cover.GetComponent<RectTransform>();
-        coverRect.anchorMin = new Vector2(0.5f, 1f);
-        coverRect.anchorMax = new Vector2(0.5f, 1f);
-        coverRect.pivot = new Vector2(0.5f, 1f);
-        coverRect.anchoredPosition = new Vector2(0f, -8f);
-        coverRect.sizeDelta = new Vector2(380f, 70f);
-        var image = cover.GetComponent<Image>();
-        image.color = new Color(0.90f, 0.87f, 0.82f, 1f);
-        image.raycastTarget = false;
+        // Move the paper graphic up so the empty Controls header is clipped by the mask.
+        var bg = new GameObject("PaperBg", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        bg.transform.SetParent(side, false);
+        bg.transform.SetAsFirstSibling();
+        var bgRect = bg.GetComponent<RectTransform>();
+        bgRect.anchorMin = Vector2.zero;
+        bgRect.anchorMax = Vector2.one;
+        bgRect.offsetMin = new Vector2(0f, -30f);
+        bgRect.offsetMax = new Vector2(0f, 160f);
+        var bgImage = bg.GetComponent<Image>();
+        bgImage.sprite = hostImage.sprite;
+        bgImage.color = hostImage.color;
+        bgImage.type = hostImage.type;
+        bgImage.raycastTarget = false;
+
+        hostImage.enabled = false;
+        hostImage.raycastTarget = false;
     }
 
     static void OpenOtherGames()
