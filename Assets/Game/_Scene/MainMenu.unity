@@ -2319,6 +2319,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   openBtn: {fileID: 1463504160}
   closeBtn: {fileID: 809877353}
+  allowInternalNavigation: 0
 --- !u!1 &468958037
 GameObject:
   m_ObjectHideFlags: 0
@@ -7277,6 +7278,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   openBtn: {fileID: 759535275}
   closeBtn: {fileID: 89985343}
+  allowInternalNavigation: 0
 --- !u!1 &1584884290
 GameObject:
   m_ObjectHideFlags: 0

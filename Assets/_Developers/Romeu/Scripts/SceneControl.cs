@@ -86,7 +86,21 @@ public class SceneControl : Singleton<SceneControl>
 
     public void ToggleLoading(bool visible)
     {
-        if (loadingCanvas != null) loadingCanvas.gameObject.SetActive(visible);
+        if (loadingCanvas == null)
+            loadingCanvas = transform.GetComponentInChildren<Canvas>(true);
+
+        if (loadingCanvas == null)
+            return;
+
+        var root = loadingCanvas.transform as RectTransform;
+        if (root != null && root.localScale == Vector3.zero)
+            root.localScale = Vector3.one;
+
+        loadingCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        loadingCanvas.overrideSorting = true;
+        loadingCanvas.sortingOrder = Mathf.Max(loadingCanvas.sortingOrder, 100);
+        loadingCanvas.enabled = true;
+        loadingCanvas.gameObject.SetActive(visible);
     }
 
     public void AddGameplayManager(GameplayManager manager)

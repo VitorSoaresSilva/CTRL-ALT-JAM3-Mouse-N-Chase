@@ -6,8 +6,17 @@ public class MenuDialog : MonoBehaviour
 {
     [SerializeField] Button openBtn;
     [SerializeField] Button closeBtn;
+    [SerializeField] bool allowInternalNavigation;
 
     public Button CloseButton => closeBtn;
+    public bool AllowInternalNavigation => allowInternalNavigation;
+
+    public void Setup(Button open, Button close, bool allowInternalNav = false)
+    {
+        openBtn = open;
+        closeBtn = close;
+        allowInternalNavigation = allowInternalNav;
+    }
 
     public static MenuDialog FindOpen()
     {
@@ -27,7 +36,13 @@ public class MenuDialog : MonoBehaviour
         var open = FindOpen();
         if (open == null)
             return true;
-        if (target == null || open.closeBtn == null)
+        if (target == null)
+            return false;
+
+        if (open.allowInternalNavigation)
+            return target == open.gameObject || target.transform.IsChildOf(open.transform);
+
+        if (open.closeBtn == null)
             return false;
         return target == open.closeBtn.gameObject || target.transform.IsChildOf(open.closeBtn.transform);
     }
@@ -42,7 +57,16 @@ public class MenuDialog : MonoBehaviour
         if (es == null)
             return;
 
-        if (es.currentSelectedGameObject != open.closeBtn.gameObject)
+        var selected = es.currentSelectedGameObject;
+        if (open.allowInternalNavigation)
+        {
+            if (selected != null && (selected == open.gameObject || selected.transform.IsChildOf(open.transform)))
+                return;
+            open.closeBtn.Select();
+            return;
+        }
+
+        if (selected != open.closeBtn.gameObject)
             open.closeBtn.Select();
     }
 
@@ -75,11 +99,11 @@ public class MenuDialog : MonoBehaviour
         if (pointer != null)
             pointer.BringToFront();
 
-        // While the dialog is open, only the close control can hold focus.
         if (closeBtn != null)
         {
             closeBtn.interactable = true;
-            closeBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            if (!allowInternalNavigation)
+                closeBtn.navigation = new Navigation { mode = Navigation.Mode.None };
             closeBtn.Select();
 
             var uiButton = closeBtn.GetComponent<UIButton>();
