@@ -1,22 +1,31 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 /// <summary>
-/// Police Station secret debug cheats. Opens only by typing "debug" (no visible entry point).
+/// Secret debug cheats. Opens by typing "debug", by tapping MnC Logo 15 times on MainMenu,
+/// or by tapping PlayerPhotoDiv 15 times on PoliceStation.
 /// Uses IMGUI so mouse clicks always work regardless of EventSystem / Input System wiring.
 /// </summary>
 public class PoliceStationDebugMenu : MonoBehaviour
 {
-    const string TargetScene = "PoliceStation";
+    const string PoliceStationScene = "PoliceStation";
+    const string MainMenuScene = "MainMenu";
+    const string LogoObjectName = "MnC Logo";
+    const string PhotoObjectName = "PlayerPhotoDiv";
     const string CheatCode = "debug";
     const float BufferTimeout = 2.5f;
+    const int SecretClicksToOpen = 15;
+    const float SecretClickTimeout = 2.5f;
 
     static readonly int[] PointPresets = { 0, 1000, 7000, 15000, 30000, 50000 };
 
     readonly System.Text.StringBuilder _buffer = new System.Text.StringBuilder(16);
     float _lastKeyTime;
     bool _open;
+    int _secretClicks;
+    float _lastSecretClickTime;
 
     string _feedback = "Clique um botao para aplicar";
     Color _feedbackColor = Color.white;
@@ -46,9 +55,12 @@ public class PoliceStationDebugMenu : MonoBehaviour
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => TryAttach(scene);
 
+    static bool IsSupportedScene(string sceneName) =>
+        sceneName == PoliceStationScene || sceneName == MainMenuScene;
+
     static void TryAttach(Scene scene)
     {
-        if (scene.name != TargetScene)
+        if (!IsSupportedScene(scene.name))
             return;
         if (Object.FindObjectOfType<PoliceStationDebugMenu>() != null)
             return;
@@ -60,13 +72,67 @@ public class PoliceStationDebugMenu : MonoBehaviour
 
     void Awake()
     {
-        if (SceneManager.GetActiveScene().name != TargetScene)
+        if (!IsSupportedScene(SceneManager.GetActiveScene().name))
             enabled = false;
+    }
+
+    void Start()
+    {
+        string scene = SceneManager.GetActiveScene().name;
+        if (scene == MainMenuScene)
+            TryWireSecretTarget(LogoObjectName);
+        else if (scene == PoliceStationScene)
+            TryWireSecretTarget(PhotoObjectName);
+    }
+
+    void TryWireSecretTarget(string objectName)
+    {
+        var target = GameObject.Find(objectName);
+        if (target == null)
+            return;
+
+        var image = target.GetComponent<Image>();
+        if (image != null)
+            image.raycastTarget = true;
+
+        // Children would otherwise steal the pointer hit from the parent Button.
+        foreach (var graphic in target.GetComponentsInChildren<Graphic>(true))
+        {
+            if (graphic != null && graphic.gameObject != target)
+                graphic.raycastTarget = false;
+        }
+
+        var button = target.GetComponent<Button>();
+        if (button == null)
+            button = target.AddComponent<Button>();
+
+        button.transition = Selectable.Transition.None;
+        if (image != null)
+            button.targetGraphic = image;
+
+        button.onClick.RemoveListener(OnSecretTargetClicked);
+        button.onClick.AddListener(OnSecretTargetClicked);
+    }
+
+    void OnSecretTargetClicked()
+    {
+        if (Time.unscaledTime - _lastSecretClickTime > SecretClickTimeout)
+            _secretClicks = 0;
+
+        _lastSecretClickTime = Time.unscaledTime;
+        _secretClicks++;
+
+        if (_secretClicks < SecretClicksToOpen)
+            return;
+
+        _secretClicks = 0;
+        if (!_open)
+            ToggleOpen();
     }
 
     void Update()
     {
-        if (SceneManager.GetActiveScene().name != TargetScene)
+        if (!IsSupportedScene(SceneManager.GetActiveScene().name))
             return;
 
         var keyboard = Keyboard.current;
@@ -131,7 +197,7 @@ public class PoliceStationDebugMenu : MonoBehaviour
 
     void OnGUI()
     {
-        if (!_open || SceneManager.GetActiveScene().name != TargetScene)
+        if (!_open || !IsSupportedScene(SceneManager.GetActiveScene().name))
             return;
 
         EnsureStyles();
