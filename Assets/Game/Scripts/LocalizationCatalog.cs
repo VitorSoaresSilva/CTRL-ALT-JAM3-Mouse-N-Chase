@@ -53,7 +53,7 @@ public static class LocalizationCatalog
         E("resume", "Continuar", "Resume", "Resume", "Continuar"),
         E("progress", "Progresso:", "Progress:", "Progress:", "Progresso:"),
         E("time", "Tempo:", "Time:", "Time:", "Tempo:"),
-        E("total_enemy", "Total de inimigos:", "Total Enemy:", "Total Enemy:", "Total de inimigos:"),
+        E("total_enemy", "Total de\ninimigos:", "Total Enemy:", "Total Enemy:", "Total de inimigos:", "Total de\ninimigos:"),
         E("hits_in_boss", "Acertos no chefe:", "Hits in Boss:", "Hits in Boss:", "Acertos no chefe:"),
         E("status", "Status:", "Status:", "Status:"),
         E("roadblock", "BLOQUEIO", "ROADBLOCK", "ROADBLOCK", "BLOQUEIO"),
