@@ -25,7 +25,7 @@ public static class GameDifficulty
     public static float TrafficAmountScale =>
         Current == DifficultyMode.Chaos ? 1.18f :
         Current == DifficultyMode.Hard ? 1.1f :
-        Current == DifficultyMode.Medium ? 1f : 0.72f;
+        Current == DifficultyMode.Medium ? 1f : 0.50f;
 
     public static float TrafficSpeedScale =>
         Current == DifficultyMode.Chaos ? 1.2f :
@@ -55,7 +55,7 @@ public static class GameDifficulty
     public static float MinimumVehicleSpacing =>
         Current == DifficultyMode.Chaos ? 11f :
         Current == DifficultyMode.Hard ? 13f :
-        Current == DifficultyMode.Medium ? 15f : 18f;
+        Current == DifficultyMode.Medium ? 15f : 24f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Bootstrap()

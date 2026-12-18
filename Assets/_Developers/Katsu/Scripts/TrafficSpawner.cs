@@ -134,9 +134,11 @@ namespace _Developers.Vitor
                 SpawnInsideTunnel(Mathf.Max(4f, initialLength - Mathf.Max(endSafetyDistance, 36f)), initialLength - 4f, GetPlayerDistance());
             }
 
-            for (int i = 0; i < amountSpawn; i++)
+            int remaining = Mathf.Max(0, amountSpawn - CountAliveTraffic());
+            bool easy = GameDifficulty.Current == DifficultyMode.Easy;
+            for (int i = 0; i < remaining; i++)
             {
-                bool preferNear = i < amountSpawn / 2;
+                bool preferNear = easy ? i < 2 : i < remaining / 2;
                 if (!TrySpawnNearPlayer(false, preferNear) && !TrySpawnNearPlayer(true, preferNear))
                     TrySpawnNearPlayer(true, false);
             }
@@ -266,13 +268,19 @@ namespace _Developers.Vitor
 
             // Keep the budget filled. Failed invisible-only spawns used to thin the road permanently.
             int alive = CountAliveTraffic();
+            if (alive > amountSpawn)
+                TrimTrafficToBudget(playerDistance);
+
+            alive = CountAliveTraffic();
             int missing = amountSpawn - alive;
             if (missing >= Mathf.Max(3, amountSpawn / 4))
                 VehicleSpacing.ClearRecentDespawns();
 
             int aheadNear = CountTrafficAhead(playerDistance, 60f);
             // Fill ahead without popping into the camera frustum.
-            int wantNearAhead = Mathf.Max(3, amountSpawn / 3);
+            int wantNearAhead = GameDifficulty.Current == DifficultyMode.Easy
+                ? 2
+                : Mathf.Max(3, amountSpawn / 3);
             int nearMissing = Mathf.Max(0, wantNearAhead - aheadNear);
             for (int i = 0; i < nearMissing; i++)
             {
@@ -316,11 +324,45 @@ namespace _Developers.Vitor
             return count;
         }
 
+        void TrimTrafficToBudget(float playerDistance)
+        {
+            while (CountAliveTraffic() > amountSpawn)
+            {
+                int farthest = -1;
+                float best = -1f;
+                for (int i = 0; i < spawned.Count; i++)
+                {
+                    TrafficCarFollowPath car = spawned[i];
+                    if (car == null)
+                        continue;
+
+                    float separation = VehicleSpacing.PathGap(car.distanceTravelled, playerDistance);
+                    if (separation > best)
+                    {
+                        best = separation;
+                        farthest = i;
+                    }
+                }
+
+                if (farthest < 0)
+                    break;
+
+                TrafficCarFollowPath extra = spawned[farthest];
+                VehicleSpacing.RememberDespawn(extra.distanceTravelled);
+                VehicleSpacing.Unregister(extra.GetHashCode());
+                tunnelCars.Remove(extra.GetHashCode());
+                spawned.RemoveAt(farthest);
+                Destroy(extra.gameObject);
+            }
+        }
+
         bool TrySpawnNearPlayer(bool allowVisibleFallback, bool preferNearAhead = false)
         {
             if (_pathGenerator == null || _pathGenerator.pathCreatorInstance == null || _pathGenerator.pathCreatorInstance.path == null)
                 return false;
             if (trafficCarPrefabs == null || trafficCarPrefabs.Length == 0)
+                return false;
+            if (CountAliveTraffic() >= amountSpawn)
                 return false;
 
             float pathLength = _pathGenerator.pathCreatorInstance.path.length;
@@ -336,7 +378,8 @@ namespace _Developers.Vitor
 
             for (int attempt = 0; attempt < 28; attempt++)
             {
-                bool forceNear = preferNearAhead || attempt < 10;
+                bool easySpread = GameDifficulty.Current == DifficultyMode.Easy && !preferNearAhead;
+                bool forceNear = preferNearAhead || (!easySpread && attempt < 10);
                 bool ahead = preferNearAhead || attempt < 20 || attempt % 4 != 0;
                 float bandMax = forceNear ? nearBand : farBand;
                 float offset = Random.Range(minDistance, bandMax);
@@ -427,6 +470,8 @@ namespace _Developers.Vitor
             int guard = 0;
             while (placed < wanted && cursor <= to && guard < 12)
             {
+                if (CountAliveTraffic() >= amountSpawn)
+                    break;
                 guard++;
                 float lane = PickLaneOffset(true);
                 int spawnDirection = ChooseDirectionForLane(lane);
