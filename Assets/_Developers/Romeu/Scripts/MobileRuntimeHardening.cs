@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Android/mobile runtime budgets: keep Balanced quality, auto-drop to Performant on sustained low FPS,
+/// Android/mobile runtime budgets: apply the saved graphics quality, auto-drop to Performant on sustained low FPS,
 /// mute on app pause, and trim Point Grass when biomes load.
 /// Call <see cref="DropToPerformant"/> from a settings UI if needed.
 /// </summary>
@@ -77,7 +77,7 @@ public sealed class MobileRuntimeHardening : MonoBehaviour
         }
 
         _instance = this;
-        EnsureBalancedDefault();
+        ApplyConfiguredQuality();
         SceneManager.sceneLoaded += OnSceneLoaded;
         ApplyPointGrassBudgetForLoadedScenes();
     }
@@ -131,15 +131,21 @@ public sealed class MobileRuntimeHardening : MonoBehaviour
         ApplyPointGrassBudgetForLoadedScenes();
     }
 
-    void EnsureBalancedDefault()
+    public static void NotifyUserQualityChanged()
     {
-        // Android ProjectSettings default is Balanced (1). Never start on High Fidelity on mobile.
-        int level = QualitySettings.GetQualityLevel();
-        if (level > QualityBalanced)
-        {
-            QualitySettings.SetQualityLevel(QualityBalanced, true);
-            Debug.Log("[MobileRuntimeHardening] Clamped quality to Balanced.");
-        }
+        if (_instance == null)
+            return;
+
+        _instance._droppedToPerformant = QualitySettings.GetQualityLevel() <= QualityPerformant;
+        _instance._lowFpsTimer = 0f;
+        _instance.ApplyPointGrassBudgetForLoadedScenes();
+    }
+
+    void ApplyConfiguredQuality()
+    {
+        GameGraphicsQuality.Load();
+        GameGraphicsQuality.Apply();
+        _droppedToPerformant = QualitySettings.GetQualityLevel() <= QualityPerformant;
     }
 
     void ApplyPointGrassBudgetForLoadedScenes()
