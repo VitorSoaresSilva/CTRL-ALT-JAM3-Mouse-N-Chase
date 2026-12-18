@@ -49,7 +49,7 @@ public static class LocalizationCatalog
         E("speed_collected", "Velocidade coletada", "Speed Collected", "Speed Collected", "Velocidade coletada"),
         E("car_health", "Vida do carro", "Car Health", "Car Health", "Vida do carro"),
         E("you_failed", "Você falhou!", "You failed!", "You failed!", "Você falhou!"),
-        E("hit_cars", "Carros atingidos:", "Hit Cars:", "Hit Cars:", "Carros atingidos:"),
+        E("hit_cars", "Carros\natingidos:", "Hit Cars:", "Hit Cars:", "Carros atingidos:", "Carros\natingidos:"),
         E("resume", "Continuar", "Resume", "Resume", "Continuar"),
         E("progress", "Progresso:", "Progress:", "Progress:", "Progresso:"),
         E("time", "Tempo:", "Time:", "Time:", "Tempo:"),

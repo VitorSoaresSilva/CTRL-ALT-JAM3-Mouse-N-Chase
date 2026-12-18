@@ -47,6 +47,9 @@ public class RescueMission : MonoBehaviour
     [SerializeField] private TextMeshProUGUI statusLabelText;
     [SerializeField] private TextMeshProUGUI progressPercentageText;
     [SerializeField] private GameObject[] missionHudVisuals;
+    private Color timerDefaultColor = Color.white;
+    private Color statusDefaultColor = Color.white;
+    private bool hudDefaultColorsCached;
 
     [Header("Rescue NPC powerups")]
     [SerializeField] private GameObject rescueNpcBoostPrefab;
@@ -152,11 +155,10 @@ public class RescueMission : MonoBehaviour
         StartCoroutine(SpawnRescueEnemiesWhenAllowed());
         HookPlayerDamage();
 
+        CacheHudDefaultColors();
+
         if (statusLabelText != null)
-        {
             statusLabelText.text = "Status:";
-            statusLabelText.color = Color.white;
-        }
 
         UpdateStatusDisplay();
         UpdateProgressDisplay();
@@ -670,16 +672,31 @@ public class RescueMission : MonoBehaviour
             gameplayManager.EndGameplay(false);
     }
 
+    private void CacheHudDefaultColors()
+    {
+        if (hudDefaultColorsCached)
+            return;
+
+        if (timerText != null)
+            timerDefaultColor = timerText.color;
+        if (statusText != null)
+            statusDefaultColor = statusText.color;
+
+        hudDefaultColorsCached = timerText != null || statusText != null;
+    }
+
     private void UpdateTimerDisplay()
     {
         if (timerText == null)
             return;
 
+        CacheHudDefaultColors();
+
         float display = Mathf.Max(0f, timeRemaining);
         int minutes = (int)(display / 60f);
         int seconds = (int)(display % 60f);
         timerText.text = $"{minutes:D2}:{seconds:D2}";
-        timerText.color = display <= TimeWarningThreshold ? Color.red : Color.white;
+        timerText.color = display <= TimeWarningThreshold ? Color.red : timerDefaultColor;
     }
 
     private void UpdateProgressDisplay()
@@ -694,8 +711,10 @@ public class RescueMission : MonoBehaviour
 
     private void UpdateStatusDisplay()
     {
+        CacheHudDefaultColors();
+
         string zone;
-        Color color = Color.white;
+        Color color = statusDefaultColor;
 
         if (followZone == FollowZone.Lost)
         {
@@ -720,15 +739,12 @@ public class RescueMission : MonoBehaviour
         else
         {
             zone = "FAR";
-            color = Color.white;
+            color = statusDefaultColor;
         }
 
         // Mesmo padrão do Time: label fixo à esquerda, valor à direita
         if (statusLabelText != null)
-        {
             statusLabelText.text = "Status:";
-            statusLabelText.color = Color.white;
-        }
 
         if (statusText != null)
         {

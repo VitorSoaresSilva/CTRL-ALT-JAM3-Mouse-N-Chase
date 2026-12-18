@@ -32,6 +32,8 @@ public class PursuitMission : MonoBehaviour
     [SerializeField] private TextMeshProUGUI timerText;
     [SerializeField] private TextMeshProUGUI enemiesStatusText; // Mostra: X presos / Y total
     [SerializeField] private GameObject[] missionHudVisuals;
+    private Color timerDefaultColor = Color.white;
+    private bool timerDefaultColorCached;
 
     // Pursuit temporary powerups (boost + slow, no accumulate)
     [SerializeField] private GameObject pursuitSpeedPowerUpPrefab;
@@ -384,10 +386,21 @@ public class PursuitMission : MonoBehaviour
         spawnedSpeedPowerUps.Clear();
     }
 
+    private void CacheTimerDefaultColor()
+    {
+        if (timerDefaultColorCached || timerText == null)
+            return;
+
+        timerDefaultColor = timerText.color;
+        timerDefaultColorCached = true;
+    }
+
     private void UpdateTimerDisplay()
     {
         if (timerText != null)
         {
+            CacheTimerDefaultColor();
+
             int minutes = (int)(timeRemaining / 60f);
             int seconds = (int)(timeRemaining % 60f);
             timerText.text = $"{minutes:D2}:{seconds:D2}";
@@ -395,7 +408,7 @@ public class PursuitMission : MonoBehaviour
             if (timeRemaining <= TimeWarningThreshold)
                 timerText.color = Color.red;
             else
-                timerText.color = Color.white;
+                timerText.color = timerDefaultColor;
         }
     }
 

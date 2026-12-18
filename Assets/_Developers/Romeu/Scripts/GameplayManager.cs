@@ -27,6 +27,8 @@ public class GameplayManager : MonoBehaviour
     [SerializeField, Header("Upgrades")] private Image shieldSlot;
     [SerializeField] private Image slotSlot;
     [SerializeField] private Image bumperSlot;
+    const float UpgradeSlotLockedAlpha = 0.25f;
+    const float UpgradeSlotUnlockedAlpha = 1f;
 
     [SerializeField, Header("Path")] private PathCreator pathCreator;
     [SerializeField] private int maxLaps = 10; // maximo de voltas
@@ -100,26 +102,12 @@ public class GameplayManager : MonoBehaviour
 
         EnsureSinglePlayerCarActive(activateSelected: false);
 
-        if(CareerPoints.instance != null)
-        {
-            if (shieldSlot != null)
-            {
-                //Debug.Log(CareerPoints.instance.ShieldUnlocked);
-                shieldSlot.gameObject.SetActive(CareerPoints.instance.ShieldUnlocked);
-            }
-
-            if (slotSlot != null)
-            {
-                //Debug.Log(CareerPoints.instance.SlotUnlocked);
-                slotSlot.gameObject.SetActive(CareerPoints.instance.SlotUnlocked);
-            }
-
-            if (bumperSlot != null)
-            {
-                //Debug.Log(CareerPoints.instance.BumperUnlocked);
-                bumperSlot.gameObject.SetActive(CareerPoints.instance.BumperUnlocked);
-            }
-        }
+        bool shieldUnlocked = CareerPoints.instance != null && CareerPoints.instance.ShieldUnlocked;
+        bool slotUnlocked = CareerPoints.instance != null && CareerPoints.instance.SlotUnlocked;
+        bool bumperUnlocked = CareerPoints.instance != null && CareerPoints.instance.BumperUnlocked;
+        ApplyUpgradeSlotAlpha(shieldSlot, shieldUnlocked);
+        ApplyUpgradeSlotVisibility(slotSlot, slotUnlocked);
+        ApplyUpgradeSlotAlpha(bumperSlot, bumperUnlocked);
     }
 
     void OnDisable()
@@ -148,6 +136,35 @@ public class GameplayManager : MonoBehaviour
     private void Start()
     {
         lapsToFail = UnityEngine.Random.Range(5, maxLaps);
+    }
+
+    static void ApplyUpgradeSlotAlpha(Image slot, bool unlocked)
+    {
+        if (slot == null)
+            return;
+
+        if (!slot.gameObject.activeSelf)
+            slot.gameObject.SetActive(true);
+
+        var group = slot.GetComponent<CanvasGroup>();
+        if (group == null)
+            return;
+
+        group.alpha = unlocked ? UpgradeSlotUnlockedAlpha : UpgradeSlotLockedAlpha;
+    }
+
+    static void ApplyUpgradeSlotVisibility(Image slot, bool unlocked)
+    {
+        if (slot == null)
+            return;
+
+        slot.gameObject.SetActive(unlocked);
+        if (!unlocked)
+            return;
+
+        var group = slot.GetComponent<CanvasGroup>();
+        if (group != null)
+            group.alpha = UpgradeSlotUnlockedAlpha;
     }
 
     /// <summary>
