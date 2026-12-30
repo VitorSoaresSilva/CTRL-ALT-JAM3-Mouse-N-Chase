@@ -36,7 +36,9 @@ public class RescueMission : MonoBehaviour
 
     [Header("Situation VO")]
     [SerializeField] private AudioClip alertStopClip;
+    [SerializeField] private AudioClip alertStopClipPtBr;
     [SerializeField] private AudioClip timeOverClip;
+    [SerializeField] private AudioClip timeOverClipPtBr;
     private AudioSource audioSource;
     private bool alertStopPlayed;
     private bool timeOverPlayed;
@@ -538,8 +540,9 @@ public class RescueMission : MonoBehaviour
             return;
 
         alertStopPlayed = true;
-        if (audioSource != null && alertStopClip != null)
-            audioSource.PlayOneShot(alertStopClip);
+        AudioClip clip = LocalizedVoiceClips.Pick(alertStopClipPtBr, alertStopClip);
+        if (audioSource != null && clip != null)
+            audioSource.PlayOneShot(clip);
     }
 
     private void TryPlayTimeOverWarning()
@@ -548,8 +551,9 @@ public class RescueMission : MonoBehaviour
             return;
 
         timeOverPlayed = true;
-        if (audioSource != null && timeOverClip != null)
-            audioSource.PlayOneShot(timeOverClip);
+        AudioClip clip = LocalizedVoiceClips.Pick(timeOverClipPtBr, timeOverClip);
+        if (audioSource != null && clip != null)
+            audioSource.PlayOneShot(clip);
     }
 
     private void TryActivateRoadblock()

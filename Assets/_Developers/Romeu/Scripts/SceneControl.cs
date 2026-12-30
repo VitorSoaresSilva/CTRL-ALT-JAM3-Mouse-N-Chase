@@ -13,12 +13,35 @@ public class SceneControl : Singleton<SceneControl>
 
     [field:SerializeField] public MissionType currentMission { get; private set; }
 
-    // audios com vozes dos personagens
+    // English radio VO (legacy serialized names stay as the English set).
     [field: SerializeField] public AudioClip[] FastResponseClips { get; private set; }
     [field: SerializeField] public AudioClip[] PursuitClips { get; private set; }
     [field: SerializeField] public AudioClip[] RescueClips { get; private set; }
     [field: SerializeField] public AudioClip[] BossClips { get; private set; }
     [field: SerializeField] public AudioClip[] PlayerResponseClips { get; private set; }
+
+    [field: SerializeField] public AudioClip[] FastResponseClipsPtBr { get; private set; }
+    [field: SerializeField] public AudioClip[] PursuitClipsPtBr { get; private set; }
+    [field: SerializeField] public AudioClip[] RescueClipsPtBr { get; private set; }
+    [field: SerializeField] public AudioClip[] BossClipsPtBr { get; private set; }
+    [field: SerializeField] public AudioClip[] PlayerResponseClipsPtBr { get; private set; }
+
+    public AudioClip[] GetLocalizedRadioClips()
+    {
+        switch (currentMission)
+        {
+            case MissionType.FastResponse:
+                return LocalizedVoiceClips.PickArray(FastResponseClipsPtBr, FastResponseClips);
+            case MissionType.Pursuit:
+                return LocalizedVoiceClips.PickArray(PursuitClipsPtBr, PursuitClips);
+            case MissionType.Rescue:
+                return LocalizedVoiceClips.PickArray(RescueClipsPtBr, RescueClips);
+            case MissionType.Boss:
+                return LocalizedVoiceClips.PickArray(BossClipsPtBr, BossClips);
+            default:
+                return FastResponseClips;
+        }
+    }
 
     public GameplayManager gameplayManager { get; private set; }
 

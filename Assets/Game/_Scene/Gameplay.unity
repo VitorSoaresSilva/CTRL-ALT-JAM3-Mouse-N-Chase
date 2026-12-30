@@ -3177,6 +3177,7 @@ MonoBehaviour:
   destroyedEnemies: 0
   missionTimeLimit: 180
   alertStopClip: {fileID: 8300000, guid: 69dd2f8c4ffd2ba458fcf6f73d6bbee8, type: 3}
+  alertStopClipPtBr: {fileID: 8300000, guid: 59624e192717144448a8f9be472e9ff5, type: 3}
   timerText: {fileID: 666230165}
   enemiesStatusText: {fileID: 666230163}
   missionHudVisuals:
@@ -6526,7 +6527,9 @@ MonoBehaviour:
   missionTimeLimit: 120
   trafficHitTimePenalty: 5
   alertStopClip: {fileID: 8300000, guid: 69dd2f8c4ffd2ba458fcf6f73d6bbee8, type: 3}
+  alertStopClipPtBr: {fileID: 8300000, guid: 59624e192717144448a8f9be472e9ff5, type: 3}
   timeOverClip: {fileID: 8300000, guid: 4cc1c4064e493f44e9c5f1f02eee11f3, type: 3}
+  timeOverClipPtBr: {fileID: 8300000, guid: de1a88d35d6041a459c5dc13f98442b9, type: 3}
   timerText: {fileID: 666230165}
   statusText: {fileID: 666230163}
   statusLabelText: {fileID: 1830902521}
@@ -11655,6 +11658,7 @@ MonoBehaviour:
   gameplayManager: {fileID: 1192794885}
   playerCar: {fileID: 1942262819}
   timeOverClip: {fileID: 8300000, guid: 4cc1c4064e493f44e9c5f1f02eee11f3, type: 3}
+  timeOverClipPtBr: {fileID: 8300000, guid: de1a88d35d6041a459c5dc13f98442b9, type: 3}
   progressPercentageText: {fileID: 367428613}
   hitsDisplayText: {fileID: 1097062152}
   speedPowerUpCounterText: {fileID: 1192794888}

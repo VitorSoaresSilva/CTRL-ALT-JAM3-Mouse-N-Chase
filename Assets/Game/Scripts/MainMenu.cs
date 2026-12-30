@@ -151,6 +151,10 @@ public class MainMenu : MonoBehaviour
 
         if (SceneControl.instance != null)
             SceneControl.instance.ToggleLoading(false);
+
+        var photoToggle = FindAnyObjectByType<PlayerPhotoColorToggle>();
+        if (photoToggle != null)
+            photoToggle.Refresh();
     }
 
     static void SetBtnLocked(Button btn, bool locked)

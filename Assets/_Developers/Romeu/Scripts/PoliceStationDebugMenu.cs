@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Secret debug cheats. Opens by typing "debug", by tapping MnC Logo 15 times on MainMenu,
-/// or by tapping PlayerPhotoDiv 15 times on PoliceStation.
+/// or by tapping PlayerPhoto 15 times on PoliceStation.
 /// Uses IMGUI so mouse clicks always work regardless of EventSystem / Input System wiring.
 /// </summary>
 public class PoliceStationDebugMenu : MonoBehaviour
@@ -13,7 +13,7 @@ public class PoliceStationDebugMenu : MonoBehaviour
     const string PoliceStationScene = "PoliceStation";
     const string MainMenuScene = "MainMenu";
     const string LogoObjectName = "MnC Logo";
-    const string PhotoObjectName = "PlayerPhotoDiv";
+    const string PhotoObjectName = "PlayerPhoto";
     const string CheatCode = "debug";
     const float BufferTimeout = 2.5f;
     const int SecretClicksToOpen = 15;

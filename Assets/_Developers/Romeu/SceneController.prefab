@@ -338,3 +338,12 @@ MonoBehaviour:
   <BossClips>k__BackingField:
   - {fileID: 8300000, guid: ccbd95aa5377d4b44818b5a460065f75, type: 3}
   <PlayerResponseClips>k__BackingField: []
+  <FastResponseClipsPtBr>k__BackingField:
+  - {fileID: 8300000, guid: 25bf90385e01c0b48ab29df08fe99c6a, type: 3}
+  <PursuitClipsPtBr>k__BackingField:
+  - {fileID: 8300000, guid: abf2e2642ee1eea4a8167d55ff71576d, type: 3}
+  <RescueClipsPtBr>k__BackingField:
+  - {fileID: 8300000, guid: 7fc2b95fa529fe746a5885cc436c81bd, type: 3}
+  <BossClipsPtBr>k__BackingField:
+  - {fileID: 8300000, guid: f55b8a203acd05d4490444f3c58c2f92, type: 3}
+  <PlayerResponseClipsPtBr>k__BackingField: []

@@ -25,6 +25,7 @@ public class PursuitMission : MonoBehaviour
 
     [Header("Situation VO")]
     [SerializeField] private AudioClip alertStopClip;
+    [SerializeField] private AudioClip alertStopClipPtBr;
     private AudioSource audioSource;
     private bool alertStopPlayed;
 
@@ -192,8 +193,9 @@ public class PursuitMission : MonoBehaviour
             return;
 
         alertStopPlayed = true;
-        if (audioSource != null && alertStopClip != null)
-            audioSource.PlayOneShot(alertStopClip);
+        AudioClip clip = LocalizedVoiceClips.Pick(alertStopClipPtBr, alertStopClip);
+        if (audioSource != null && clip != null)
+            audioSource.PlayOneShot(clip);
     }
 
     private IEnumerator EnsurePursuitSpeedPowerUpSpawning()

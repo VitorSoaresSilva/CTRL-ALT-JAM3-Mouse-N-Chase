@@ -20,7 +20,7 @@ public class CameraControl : MonoBehaviour
     public Camera Camera { get; private set; }
 
     Volume grayscaleVolume;
-    bool colorUnlocked;
+    static int _escToggleFrame = -1;
 
     void Awake()
     {
@@ -30,11 +30,7 @@ public class CameraControl : MonoBehaviour
 
     private void Start()
     {
-        colorUnlocked = CareerPoints.instance != null && CareerPoints.instance.ColorUnlocked;
-
-        // Colorido por padrão quando desbloqueado; ESC alterna P&B durante a gameplay.
-        if (grayscaleVolume != null)
-            grayscaleVolume.enabled = !colorUnlocked;
+        ApplyColorMode();
     }
 
     void UpdateCamera()
@@ -69,16 +65,38 @@ public class CameraControl : MonoBehaviour
 
     void Update()
     {
-        // ESC grayscale toggle is desktop-only; mobile uses pause/back instead.
-        if (colorUnlocked && grayscaleVolume != null && !MobilePlatform.IsMobile)
-        {
-            var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-                grayscaleVolume.enabled = !grayscaleVolume.enabled;
-        }
+        // ESC grayscale toggle is desktop-only; mobile uses the hub photo instead.
+        TryToggleColorModeFromKeyboard();
+        ApplyColorMode();
 
         if(updateMode == UpdateMode.Update)
             UpdateCamera();
+    }
+
+    void TryToggleColorModeFromKeyboard()
+    {
+        if (CareerPoints.instance == null || !CareerPoints.instance.ColorUnlocked)
+            return;
+        if (grayscaleVolume == null || MobilePlatform.IsMobile)
+            return;
+
+        var keyboard = Keyboard.current;
+        if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame)
+            return;
+        if (_escToggleFrame == Time.frameCount)
+            return;
+
+        _escToggleFrame = Time.frameCount;
+        CareerPoints.instance.ToggleColorMode();
+    }
+
+    void ApplyColorMode()
+    {
+        if (grayscaleVolume == null)
+            return;
+
+        bool colorActive = CareerPoints.instance != null && CareerPoints.instance.ColorModeActive;
+        grayscaleVolume.enabled = !colorActive;
     }
 
     void LateUpdate()

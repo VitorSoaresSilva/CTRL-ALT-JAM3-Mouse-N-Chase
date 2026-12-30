@@ -13,6 +13,7 @@ public class FastResponseMission : MonoBehaviour
     public PlayerCar playerCar;
     [FormerlySerializedAs("damageAudio")]
     [SerializeField] private AudioClip timeOverClip;
+    [SerializeField] private AudioClip timeOverClipPtBr;
     private AudioSource audioSource;
     private bool timeOverPlayed;
 
@@ -109,11 +110,12 @@ public class FastResponseMission : MonoBehaviour
             Debug.Log($"Traffic hit! Count: {damageTaken}/{maxHitsAllowed}");
 
             // Alerta crítico: 1 hit antes do fail (fail quando damageTaken > maxHitsAllowed)
+            AudioClip warningClip = LocalizedVoiceClips.Pick(timeOverClipPtBr, timeOverClip);
             if (!timeOverPlayed && damageTaken >= maxHitsAllowed
-                && audioSource != null && timeOverClip != null)
+                && audioSource != null && warningClip != null)
             {
                 timeOverPlayed = true;
-                audioSource.PlayOneShot(timeOverClip);
+                audioSource.PlayOneShot(warningClip);
             }
         };
 

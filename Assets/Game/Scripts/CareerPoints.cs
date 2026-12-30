@@ -57,6 +57,9 @@ public class CareerPoints : Singleton<CareerPoints>
     // Libera o jogo colorido (desativa o Volume P&B). ~20 missões bem-sucedidas a partir do início.
     [SerializeField] private int colorUnlockPoints = 30000;
     private bool _colorUnlockedPermanent = false;
+    private bool _colorModePreferred = true;
+
+    public static event System.Action ColorModeChanged;
 
     // Bônus do Bumper Upgrade (redução de dano em %)
     [SerializeField, Range(0f, 100f)] private float bumperDamageReduction = 33f; // 33% de redução = 1 chance extra
@@ -79,6 +82,8 @@ public class CareerPoints : Singleton<CareerPoints>
     public bool SlotUnlocked { get => Points >= slotUnlockPoints; }
     public bool ColorUnlocked { get => _colorUnlockedPermanent || Points >= colorUnlockPoints; }
     public int ColorUnlockPoints => colorUnlockPoints;
+    /// <summary>True when colors are unlocked and the player currently prefers the color mode.</summary>
+    public bool ColorModeActive { get => ColorUnlocked && _colorModePreferred; }
     public bool SecretCarUnlocked { get; private set; }
 
     // Propriedade para acessar a redução de dano do Bumper
@@ -106,6 +111,7 @@ public class CareerPoints : Singleton<CareerPoints>
     {
         this.Points += points;
         ApplyPermanentUnlocksFromPoints();
+        NotifyColorModeChanged();
     }
 
     public void RemovePoints(int points)
@@ -135,12 +141,14 @@ public class CareerPoints : Singleton<CareerPoints>
         ShieldUnlockedPermanent = PlayerPrefs.GetInt("ShieldUnlockedPermanent", 0) == 1;
         BumperUnlockedPermanent = PlayerPrefs.GetInt("BumperUnlockedPermanent", 0) == 1;
         _colorUnlockedPermanent = PlayerPrefs.GetInt("ColorUnlockedPermanent", 0) == 1;
+        _colorModePreferred = PlayerPrefs.GetInt("ColorModePreferred", 1) == 1;
 
         if (PlayerPrefs.HasKey("Points") == false)
             Save();
 
         ApplyPermanentUnlocksFromPoints();
         EvaluateSecretCarUnlock();
+        NotifyColorModeChanged();
 
         Log($"Points: {Points}");
         Log($"LostPoints: {LostPoints}");
@@ -165,6 +173,7 @@ public class CareerPoints : Singleton<CareerPoints>
         PlayerPrefs.SetInt("ShieldUnlockedPermanent", ShieldUnlockedPermanent ? 1 : 0);
         PlayerPrefs.SetInt("BumperUnlockedPermanent", BumperUnlockedPermanent ? 1 : 0);
         PlayerPrefs.SetInt("ColorUnlockedPermanent", _colorUnlockedPermanent ? 1 : 0);
+        PlayerPrefs.SetInt("ColorModePreferred", _colorModePreferred ? 1 : 0);
         PlayerPrefs.Save();
     }
 
@@ -266,6 +275,7 @@ public class CareerPoints : Singleton<CareerPoints>
     {
         Points = Mathf.Max(0, points);
         ApplyPermanentUnlocksFromPoints();
+        NotifyColorModeChanged();
     }
 
     public void SetLostPoints(int points)
@@ -295,6 +305,22 @@ public class CareerPoints : Singleton<CareerPoints>
     public void SetColorUnlocked(bool unlocked)
     {
         _colorUnlockedPermanent = unlocked;
+        NotifyColorModeChanged();
+    }
+
+    public void ToggleColorMode()
+    {
+        if (!ColorUnlocked)
+            return;
+
+        SetColorModePreferred(!_colorModePreferred);
+    }
+
+    public void SetColorModePreferred(bool colorOn)
+    {
+        _colorModePreferred = colorOn;
+        Save();
+        NotifyColorModeChanged();
     }
 
     public void SetSecretCarUnlocked(bool unlocked)
@@ -327,7 +353,9 @@ public class CareerPoints : Singleton<CareerPoints>
         BumperUnlockedPermanent = false;
         ShieldUnlockedPermanent = false;
         _colorUnlockedPermanent = false;
+        _colorModePreferred = true;
         Save();
+        NotifyColorModeChanged();
     }
 
     void ApplyPermanentUnlocksFromPoints()
@@ -349,5 +377,10 @@ public class CareerPoints : Singleton<CareerPoints>
             _colorUnlockedPermanent = true;
             Log("Modo Colorido Desbloqueado Permanentemente!");
         }
+    }
+
+    static void NotifyColorModeChanged()
+    {
+        ColorModeChanged?.Invoke();
     }
 }

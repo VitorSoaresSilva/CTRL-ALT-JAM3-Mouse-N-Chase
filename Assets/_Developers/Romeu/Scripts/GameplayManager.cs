@@ -209,24 +209,8 @@ public class GameplayManager : MonoBehaviour
 
         if(SceneControl.instance != null)
         {
-            AudioClip[] clips = new AudioClip[0];
-            switch (SceneControl.instance.currentMission)
-            {
-                case MissionType.FastResponse:
-                    clips = SceneControl.instance.FastResponseClips;
-                    break;
-                case MissionType.Pursuit:
-                    clips = SceneControl.instance.PursuitClips;
-                    break;
-                case MissionType.Rescue:
-                    clips = SceneControl.instance.RescueClips;
-                    break;
-                case MissionType.Boss:
-                    clips = SceneControl.instance.BossClips;
-                    break;
-            }
-
-            if(clips.Length > 0)
+            AudioClip[] clips = SceneControl.instance.GetLocalizedRadioClips();
+            if(clips != null && clips.Length > 0)
             {
                 RadioAudio.clip = clips[Random.Range(0, clips.Length)];
                 StartSceneTime = RadioAudio.clip.length;
