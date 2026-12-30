@@ -50,7 +50,7 @@ unity build `
   --android-keystore-password $env:ANDROID_KEYSTORE_PASS `
   --android-key-alias $env:ANDROID_KEY_ALIAS `
   --android-key-alias-password $env:ANDROID_KEY_PASS `
-  --android-version-code 1
+  --android-version-code 8
 ```
 
 Bump `--android-version-code` (and `AndroidBundleVersionCode` in Player Settings) for every Play upload after the first.

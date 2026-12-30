@@ -15,6 +15,6 @@ MonoBehaviour:
   EnableIronsourceSDKInitAPI: 0
   AndroidAppKey: 
   IOSAppKey: 
-  DeclareAD_IDPermission: 1
+  DeclareAD_IDPermission: 0
   EnableAdapterDebug: 0
   EnableIntegrationHelper: 0

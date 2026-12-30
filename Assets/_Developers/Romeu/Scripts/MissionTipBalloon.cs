@@ -106,11 +106,11 @@ public class MissionTipBalloon : MonoBehaviour
             case MissionType.FastResponse:
                 return "Complete the laps. Avoid too many crashes and grab speed power-ups.";
             case MissionType.Pursuit:
-                return "Take down all the racers before time runs out.";
+                return "Stop all the racers before time runs out.";
             case MissionType.Rescue:
-                return "Stay close to the hostage car — don't hit it. Escort them to the tunnel.";
+                return "Stay close to the rescue car — don't hit it. Escort them to the tunnel.";
             case MissionType.Boss:
-                return "Ram Bad Pete to land hits. Survive until you take him down.";
+                return "Bump Bad Pete to score hits. Survive until the chase ends.";
             default:
                 return "Stay sharp out there.";
         }

@@ -3,7 +3,7 @@
   "EnableAutoInit": false,
   "AndroidAppKey": "",
   "IOSAppKey": "",
-  "DeclareAdIdPermission": true,
+  "DeclareAdIdPermission": false,
   "EnableAdapterDebug": false,
   "EnableIntegrationHelper": false
 }

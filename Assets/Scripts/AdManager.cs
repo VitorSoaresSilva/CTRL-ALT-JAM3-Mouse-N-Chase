@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using Unity.Services.LevelPlay;
 
 public class AdManager : MonoBehaviour
@@ -36,9 +37,12 @@ public class AdManager : MonoBehaviour
     bool sdkReady;
     bool listeningForScenes;
     bool pausedListenerForEntryAd;
+    bool interstitialVisible;
     float lastInterstitialTime = -9999f;
     float timeScaleBeforeEntryAd = 1f;
     Coroutine entryAdTimeout;
+    Coroutine interstitialCloseWatch;
+    GameObject interstitialDismissOverlay;
 
     public bool IsGameplayEntryAdOpen { get; private set; }
 
@@ -53,6 +57,9 @@ public class AdManager : MonoBehaviour
             SceneManager.sceneLoaded -= OnSceneLoaded;
 
         ReleaseGameplayEntryHold();
+        HideInterstitialDismissOverlay();
+        if (interstitialDismissOverlay != null)
+            Destroy(interstitialDismissOverlay);
         DestroyBanner();
         DestroyInterstitial();
     }
@@ -90,21 +97,22 @@ public class AdManager : MonoBehaviour
         {
             comingFromGameplay = true;
             HideBanner();
-            if (scene.name == "Gameplay")
-                ShowGameplayEntryInterstitial();
             return;
         }
 
         if (!IsMenuScene(scene.name))
             return;
 
-        ShowBanner();
-
         if (!comingFromGameplay)
+        {
+            ShowBanner();
             return;
+        }
 
         comingFromGameplay = false;
-        TryShowInterstitial();
+        HideBanner();
+        if (!TryShowInterstitial())
+            ShowBanner();
     }
 
     #region Banner
@@ -145,6 +153,12 @@ public class AdManager : MonoBehaviour
         bannerWanted = true;
 
         if (menuOverlayCount > 0)
+        {
+            bannerVisible = false;
+            return;
+        }
+
+        if (interstitialVisible)
         {
             bannerVisible = false;
             return;
@@ -334,7 +348,10 @@ public class AdManager : MonoBehaviour
 
         Debug.Log("Showing interstitial ad");
         lastInterstitialTime = Time.unscaledTime;
+        interstitialVisible = true;
+        HideBanner();
         interstitialAd.ShowAd();
+        StartInterstitialCloseWatch();
         return true;
     }
 
@@ -359,17 +376,88 @@ public class AdManager : MonoBehaviour
         return true;
     }
 
-    void ShowGameplayEntryInterstitial()
+    void StartInterstitialCloseWatch()
     {
-        if (!CanShowInterstitial())
-            return;
+        if (interstitialCloseWatch != null)
+            StopCoroutine(interstitialCloseWatch);
+        interstitialCloseWatch = StartCoroutine(WatchInterstitialClose());
+    }
 
-        HoldGameplayForEntryAd();
-        Debug.Log("Showing interstitial ad");
-        lastInterstitialTime = Time.unscaledTime;
-        interstitialAd.ShowAd();
-        if (!IsGameplayEntryAdOpen)
-            ReleaseGameplayEntryHold();
+    IEnumerator WatchInterstitialClose()
+    {
+        const float closeAfterSeconds = 5f;
+        float elapsed = 0f;
+        while (interstitialVisible && elapsed < closeAfterSeconds)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        interstitialCloseWatch = null;
+        if (!interstitialVisible)
+            yield break;
+
+        ShowInterstitialDismissOverlay();
+    }
+
+    void ShowInterstitialDismissOverlay()
+    {
+        if (interstitialDismissOverlay != null)
+        {
+            interstitialDismissOverlay.SetActive(true);
+            return;
+        }
+
+        interstitialDismissOverlay = new GameObject("FamiliesAdDismiss");
+        DontDestroyOnLoad(interstitialDismissOverlay);
+
+        var canvas = interstitialDismissOverlay.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 5000;
+        interstitialDismissOverlay.AddComponent<CanvasScaler>();
+        interstitialDismissOverlay.AddComponent<GraphicRaycaster>();
+
+        var buttonGo = new GameObject("Dismiss", typeof(RectTransform), typeof(Image), typeof(Button));
+        buttonGo.transform.SetParent(interstitialDismissOverlay.transform, false);
+        var rect = buttonGo.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(1f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(1f, 1f);
+        rect.anchoredPosition = new Vector2(-24f, -24f);
+        rect.sizeDelta = new Vector2(220f, 72f);
+        buttonGo.GetComponent<Image>().color = new Color(0.73f, 0.71f, 0.66f, 0.95f);
+        buttonGo.GetComponent<Button>().onClick.AddListener(DismissInterstitialAfterFamiliesWindow);
+
+        var labelGo = new GameObject("Label", typeof(RectTransform));
+        labelGo.transform.SetParent(buttonGo.transform, false);
+        var labelRect = labelGo.GetComponent<RectTransform>();
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = Vector2.zero;
+        labelRect.offsetMax = Vector2.zero;
+        var label = labelGo.AddComponent<Text>();
+        label.alignment = TextAnchor.MiddleCenter;
+        label.color = Color.black;
+        label.fontSize = 28;
+        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.text = LocalizationService.T("Fechar");
+    }
+
+    void DismissInterstitialAfterFamiliesWindow()
+    {
+        interstitialVisible = false;
+        HideInterstitialDismissOverlay();
+        DestroyInterstitial();
+        CreateInterstitial();
+        ReleaseGameplayEntryHold();
+        if (IsMenuScene(SceneManager.GetActiveScene().name))
+            ShowBanner();
+    }
+
+    void HideInterstitialDismissOverlay()
+    {
+        if (interstitialDismissOverlay != null)
+            interstitialDismissOverlay.SetActive(false);
     }
 
     void HoldGameplayForEntryAd()
@@ -456,6 +544,7 @@ public class AdManager : MonoBehaviour
     void OnInterstitialDisplayed(LevelPlayAdInfo adInfo)
     {
         Debug.Log("Interstitial ad displayed");
+        interstitialVisible = true;
         AttachJournalCloseButton();
     }
 
@@ -477,8 +566,12 @@ public class AdManager : MonoBehaviour
     void OnInterstitialDisplayFailed(LevelPlayAdInfo adInfo, LevelPlayAdError error)
     {
         Debug.LogError($"Interstitial ad failed to display: {error.ErrorMessage}");
+        interstitialVisible = false;
+        HideInterstitialDismissOverlay();
         ReleaseGameplayEntryHold();
         LoadInterstitial();
+        if (IsMenuScene(SceneManager.GetActiveScene().name))
+            ShowBanner();
     }
 
     void OnInterstitialClicked(LevelPlayAdInfo adInfo)
@@ -489,8 +582,17 @@ public class AdManager : MonoBehaviour
     void OnInterstitialClosed(LevelPlayAdInfo adInfo)
     {
         Debug.Log("Interstitial ad closed");
+        interstitialVisible = false;
+        HideInterstitialDismissOverlay();
+        if (interstitialCloseWatch != null)
+        {
+            StopCoroutine(interstitialCloseWatch);
+            interstitialCloseWatch = null;
+        }
         ReleaseGameplayEntryHold();
         LoadInterstitial();
+        if (IsMenuScene(SceneManager.GetActiveScene().name))
+            ShowBanner();
     }
 
     void OnInterstitialInfoChanged(LevelPlayAdInfo adInfo)

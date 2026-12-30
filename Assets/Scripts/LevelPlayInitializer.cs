@@ -29,7 +29,7 @@ public class LevelPlayInitializer : MonoBehaviour
         LevelPlay.OnInitSuccess += OnInitSuccess;
         LevelPlay.OnInitFailed += OnInitFailed;
 
-        // Initialize the SDK with your App Key
+        FamiliesAdPrivacy.ApplyChildDirectedTreatment();
         LevelPlay.Init(appKey);
     }
 

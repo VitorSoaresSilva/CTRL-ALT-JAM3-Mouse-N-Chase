@@ -8,14 +8,15 @@
 | Product name | Mouse 'n Chase |
 | Package name | `com.CodeITGameStudio.MouseNChase` |
 | Version name | `0.4.0` |
-| Version code (start) | `1` (`AndroidBundleVersionCode`) — bump on every AAB upload |
+| Version code | `8` (`AndroidBundleVersionCode`) — bump again on every later AAB upload |
 | Unity | 6000.7 + URP |
 | Min SDK | 26 |
 | Target SDK (project) | **36** (`AndroidTargetSdkVersion`) |
 | Orientation | Landscape Left |
-| Monetization in build | No IAP, no ads, no analytics SDKs |
+| Monetization in build | Ads via Unity LevelPlay / Unity Ads; no IAP; no analytics SDKs |
+| Target audience | Ages **6–8**, **9–12**, and **13–15** (Families Policy) |
 
-**Out of scope for this listing:** IAP, ads, multiplayer, Google Sign-In — do not add only to “complete” Console questionnaires.
+**Out of scope for this listing:** IAP, multiplayer, Google Sign-In — do not add only to “complete” Console questionnaires. Ads **are** in the current Android build and must be declared.
 
 ---
 
@@ -25,7 +26,7 @@
 - [ ] Release keystore backed up offline (outside git). Same keystore must sign all future updates.
 - [ ] Signed **AAB** smoke-tested (device or `bundletool`) for: MainMenu → PoliceStation → mission → biomes → GameOver; steer touch; pause/Back; landscape; audio pause.
 - [ ] Confirm AAB package is exactly `com.CodeITGameStudio.MouseNChase` (see Player Settings / APK Analyzer).
-- [ ] Confirm `versionName` = `0.4.0` and `versionCode` ≥ 1; increase `versionCode` for each new upload.
+- [ ] Confirm `versionName` = `0.4.0` and `versionCode` = `8` for this Families resubmit; increase `versionCode` for each later upload.
 
 ---
 
@@ -125,7 +126,7 @@ Features
 • On-screen controls designed for phones
 • Hub, missions, and progression between chases
 • Cartoon-style worlds and vehicles
-• No ads and no in-app purchases in this version
+• Ads are shown; no in-app purchases in this version
 
 Code IT Game Studio — Mouse 'n Chase version 0.4.0
 ```
@@ -144,7 +145,7 @@ Recursos
 • Controles na tela pensados para celular
 • Hub, missões e progressão entre perseguições
 • Mundos e veículos em estilo cartoon
-• Sem anúncios e sem compras no app nesta versão
+• O jogo mostra anúncios; sem compras no app nesta versão
 
 Code IT Game Studio — Mouse 'n Chase versão 0.4.0
 ```
@@ -222,8 +223,10 @@ Optional for v0.4.0; add later if targeting those form factors.
 ### Target audience / age
 
 - [ ] Complete **Target audience and content** questionnaire honestly.
-- [ ] Suggested intent for this product: **not designed primarily for children** (cartoon chase with police pursuit; no educational kids pitch). Select age ranges that match real content (typically teens/adults inclusive bands — follow IARC prompts).
-- [ ] If you select **children / Families**, extra Families Policy and ads rules apply — **avoid** unless you deliberately redesign for that program.
+- [ ] Declared audience for this resubmission: **6–8**, **9–12**, and **13–15**. Do **not** select 5 and under, 16–17, or 18+.
+- [ ] Because children under 13 are included, the app must comply with **Google Play Families Policy**.
+- [ ] Confirm COPPA / GDPR only after the build actually treats every user as child-directed (LevelPlay COPPA flags, no AAID, certified ad networks).
+- [ ] Store listing and in-game newspaper text must stay appropriate for ages 6–15 (arcade chase, no kidnapping/hostage wording).
 
 ### Content rating (IARC questionnaire)
 
@@ -231,29 +234,31 @@ Answer from actual game content (cartoon violence / chase / police theme — no 
 
 - [ ] Start questionnaire in Play Console → Content ratings.
 - [ ] Typical topics to expect: violence (cartoon/fantasy), fear, drugs/alcohol, sexual content, language, controlled user interaction, location sharing, etc.
+- [ ] Ads — **Yes**. Users interact with ads.
 - [ ] Be consistent across locales; submit and wait for rating certificates before production if Console blocks publish.
 
 ### Other App content declarations (tick when done)
 
 - [ ] News apps / COVID / COVID claims — **No** (unless somehow applicable — they are not).
 - [ ] Data safety — §8.
-- [ ] Advertising ID — **No ads SDK**; declare accordingly (usually “No” advertising ID usage if none).
+- [ ] Ads — **Yes** (Unity LevelPlay / Unity Ads).
+- [ ] Advertising ID — **No**. Child-directed apps on API 33+ must not request `AD_ID`; the Android build strips that permission.
 - [ ] Government apps — No.
 - [ ] Financial features — No.
 - [ ] Health — No.
-- [ ] **Photos and videos** / **Permissions** declarations if Console asks — align with actual AndroidManifest (project has `ForceInternetPermission: 0`; no analytics/ads packages).
+- [ ] **Photos and videos** / **Permissions** declarations if Console asks — align with the merged AAB manifest. Ads SDKs add network access; `AD_ID` must stay absent.
 
 ---
 
-## 6. Privacy policy — zero collection stance + when a URL is still required
+## 6. Privacy policy — child-directed ads + when a URL is required
 
 ### Project facts (as of this checklist)
 
-- No IAP, ads, or analytics **SDK packages** wired for collection.
-- Unity Analytics / Ads / Purchasing / Crash Reporting flags in `UnityConnectSettings` are **disabled**.
-- `ForceInternetPermission` is **0** (Unity should not force `INTERNET` solely for that setting).
-- No developer networking code found under `Assets/_Developers` (no `UnityWebRequest` / similar in that tree).
-- Local progress may use on-device storage only (not “collection” for Play Data safety if it never leaves the device).
+- Ads **are** wired: Unity LevelPlay mediation + Unity Ads adapter. No IAP and no analytics SDK for developer collection.
+- Every user is treated as child-directed: COPPA on, AAID opted out, Families self-certified networks only.
+- `ForceInternetPermission` may still be 0; ads SDKs add network access themselves. Re-check the merged manifest on each AAB.
+- Local progress stays on device. Ad SDKs can still transmit limited technical / ad-interaction data.
+- In-app privacy text: Main Menu → Opções → Privacidade. Host [PRIVACY_POLICY.md](PRIVACY_POLICY.md) / [privacy-policy.html](privacy-policy.html) at HTTPS and paste that URL into `PrivacyPolicyContent.HostedUrl` plus Play Console.
 
 ### Does Play still require a privacy policy URL?
 
@@ -266,7 +271,7 @@ Requirements for the URL:
 - Not a PDF / not behind login / not geofenced
 - Clearly titled as a privacy policy
 - Names **Code IT Game Studio** and/or **Mouse 'n Chase**
-- States what is collected (or that **no user data is collected or shared** off device)
+- States what is collected, including child-directed ad processing by LevelPlay / Unity Ads
 - Contact method for privacy questions
 - Retention/deletion stance (e.g. “no server-side data; uninstall removes local data”)
 
@@ -275,10 +280,10 @@ Requirements for the URL:
 Host a short page, e.g. on the studio site or GitHub Pages:
 
 1. Who we are (Code IT Game Studio; product Mouse 'n Chase).
-2. Data collection: **We do not collect, transmit, or sell personal user data.** The game does not include advertising, analytics, or in-app purchase SDKs.
-3. On-device data: progress/settings may be stored locally on the device; they stay on the device and are removed when the app is uninstalled (or cleared via system settings).
-4. Children: not directed at children under 13 / not participating in Designed for Families (adjust if you change target audience).
-5. Third parties: none for ads/analytics; Google Play services may process install/update/license as part of distributing the app via Google Play (Play’s own processing — link to Google Play privacy as needed).
+2. Audience: Mouse 'n Chase is intended for players ages 6 to 15.
+3. Data collection: no name, email, phone, precise location, or account. Progress/settings stay on device.
+4. Ads: Unity LevelPlay / Unity Ads with child-directed treatment, no personalized ads, no Android advertising ID.
+5. Third parties: ad providers above; Google Play services may process install/update/license as part of distributing the app via Google Play.
 6. Changes: policy may update; date the page.
 7. Contact: email@your-domain
 
@@ -286,7 +291,7 @@ Host a short page, e.g. on the studio site or GitHub Pages:
 
 ### In-app privacy link
 
-Play also expects a privacy policy link **or text inside the app**. For v0.4.0, add a Settings/Credits/About link to the same URL before production if not already present.
+Play also expects a privacy policy link **or text inside the app**. The Main Menu Options dialog now includes **Privacidade**, which shows the in-app policy text. After hosting, set `PrivacyPolicyContent.HostedUrl` so the same HTTPS page can be opened from that panel.
 
 ---
 
@@ -294,19 +299,30 @@ Play also expects a privacy policy link **or text inside the app**. For v0.4.0, 
 
 Complete under **App content → Data safety**. You are responsible for accuracy.
 
-### Recommended answers if nothing leaves the device
+### Recommended answers with child-directed ads
 
-1. **Does your app collect or share any of the required user data types?** → **No**  
-   (Only if you have verified no SDK transmits data off device.)
-2. Security practices / encryption / deletion — answer N/A or per form branching when “No collection”.
-3. Privacy policy URL → paste the public URL from §6.
+1. **Does your app collect or share any of the required user data types?** → **Yes** (ad SDK technical / ad interaction data). Do **not** reuse the old “No collection” answer while LevelPlay is in the build.
+2. Declare Device or other IDs only if the merged AAB still transmits them. This Families build opts out of AAID and strips `AD_ID`.
+3. Ads / analytics purposes: Advertising or marketing. Data shared with ad partners: Yes.
+4. Encrypted in transit: Yes, if the ad SDKs use HTTPS (verify current LevelPlay / Unity Ads docs).
+5. Privacy policy URL → paste the public URL from §6.
+
+### LevelPlay / Unity Cloud dashboard (required before resubmit)
+
+These flags cannot be confirmed from the repository. Check them in the live dashboards:
+
+- [ ] **LevelPlay** (Unity Grow / ironSource): app flagged **Primarily Directed to Children**. This applies to all users. Mixed Audience is the wrong choice here, because the Play audience is 6–15 and every user is treated as a child.
+- [ ] **Unity Ads / Monetization** on Unity Cloud: Monetization → Apps → this app → Monetization → **Child-directed ad network settings** → **This app is primarily targeting children**. Mixed audience = **No**. Only the Organization Owner can edit this.
+- [ ] Keep only Families Self-Certified ad networks for this app. Unity Ads 4.0.1+ is on Google’s list. Disable any other network that is not on that list.
+- [ ] In-app code already sets `SetCOPPA(true)`, `is_child_directed`, `is_deviceid_optout`, and `UnityAds_coppa` before LevelPlay init. The extra `Google_Family_Self_Certified_SDKS` flag is the mixed-audience restriction; it can stay on as a safety net.
+- [ ] Block mature, dating, gambling, and violent creatives.
 
 ### Honesty notes (Unity / engine defaults)
 
 - Disabled Unity Analytics/Ads/Purchasing/Crash Reporting in project settings is **necessary but not sufficient forever** — re-check before each major release:
-  - [ ] `Packages/manifest.json` has no ads/analytics/IAP/crash packages enabled for collection.
-  - [ ] Final AAB manifest has no unexpected `INTERNET` + tracking libraries.
-  - [ ] If you later enable Unity Gaming Services, Crashlytics, ads, or remote config, **revisit Data safety and the privacy policy before upload**.
+  - [ ] `Packages/manifest.json` still includes `com.unity.services.levelplay`; keep Data safety aligned with ads.
+  - [ ] Final AAB manifest has network access for ads and **no** `com.google.android.gms.permission.AD_ID`.
+  - [ ] If you later add Crashlytics, extra ad networks, or remote config, **revisit Data safety and the privacy policy before upload**.
 - Play defines **collection** as data transmitted **off the device**. Purely local saves are generally not “collected.”
 - SDKs you did not author still count if they transmit — always audit third-party plugins.
 
@@ -326,7 +342,7 @@ Internal testing only: Data safety display exemption exists for **exclusive** in
 | Signing | Play App Signing recommended; upload key = your release keystore |
 | Package | `com.CodeITGameStudio.MouseNChase` |
 | `versionName` | `0.4.0` (string users see) |
-| `versionCode` | Integer; must **strictly increase** every upload (`AndroidBundleVersionCode`) |
+| `versionCode` | **8** for this Families resubmit; must **strictly increase** every later upload |
 | Min SDK | 26 |
 | Target SDK | Project set to **API 36**. Confirm Play’s current requirement on upload day ([Target API requirements](https://support.google.com/googleplay/android-developer/answer/11926878)) — as of late 2025/2026 guidance, new apps/updates move toward **API 35+** then **API 36** on the published schedule. |
 | ABI | **ARM64** (IL2CPP) required by Play |
@@ -348,9 +364,9 @@ Upload checklist:
 3. [ ] Fill store listing EN + PT-BR (title, short, full) — copy from §3.
 4. [ ] Upload phone landscape screenshots, feature graphic 1024×500, 512 icon — §4.
 5. [ ] Category Racing (+ Casual).
-6. [ ] Content rating + target audience — §5.
+6. [ ] Content rating + target audience ages 6–15 — §5.
 7. [ ] Host privacy policy URL; paste in Console (+ in-app link) — §6.
-8. [ ] Data safety → no off-device collection (if still true) — §7.
+8. [ ] Data safety → declare child-directed ad data — §7.
 9. [ ] Internal testing release → tester installs.
 10. [ ] Closed testing (optional but recommended).
 11. [ ] Production / staged rollout.
@@ -365,10 +381,10 @@ Upload checklist:
 | **Privacy policy URL + hosting** | Required for Data safety / production; draft outline in §6 is not a hosted page. |
 | **Store graphics** | Real screenshots, 1024×500 feature graphic, 512 icon — not generated in this repo. |
 | **Primary store language** | PT-BR vs EN as default listing language. |
-| **Age / Families** | Keep out of Designed for Families unless intentional. |
+| **Age / Families** | Declare 6–8, 9–12, and 13–15 and keep the Families / child-directed ads setup. |
 | **Countries** | All countries vs launch markets subset. |
 | **Staged rollout %** | Risk tolerance on first production. |
-| **In-app privacy link** | Add before production if missing. |
+| **In-app privacy link** | Main Menu → Opções → Privacidade already shows the policy text; after hosting, set `PrivacyPolicyContent.HostedUrl`. |
 | **Contact email / website** | Public developer contact on listing. |
 
 ---
@@ -381,4 +397,4 @@ Upload checklist:
 - [Preview assets (icon, feature graphic, screenshots)](https://support.google.com/googleplay/android-developer/answer/9866151)
 - [Prepare app for review](https://support.google.com/googleplay/android-developer/answer/9859455)
 
-*Last updated for plan Fase 7 — package `com.CodeITGameStudio.MouseNChase`, version 0.4.0. Re-audit SDKs and Play policy links before each store submission.*
+*Last updated for Families Policy resubmit — package `com.CodeITGameStudio.MouseNChase`, versionCode 8, audience ages 6–15. Re-audit SDKs and Play policy links before each store submission.*

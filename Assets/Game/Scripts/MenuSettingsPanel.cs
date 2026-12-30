@@ -23,8 +23,11 @@ public class MenuSettingsPanel : MonoBehaviour
     [SerializeField] TextMeshProUGUI closeLabel;
     [SerializeField] TextMeshProUGUI optionsTitle;
 
+    PrivacyMenuUi privacyUi;
+
     void OnEnable()
     {
+        EnsurePrivacyUi();
         RefreshSelection();
         RefreshLocalizedLabels();
     }
@@ -69,6 +72,18 @@ public class MenuSettingsPanel : MonoBehaviour
         if (qualityTitle != null) qualityTitle.text = LocalizationService.T("Qualidade");
         if (closeLabel != null) closeLabel.text = LocalizationService.T("Fechar");
         if (optionsTitle != null) optionsTitle.text = LocalizationService.T("Opções");
+        if (privacyUi != null) privacyUi.RefreshLabels();
+    }
+
+    void EnsurePrivacyUi()
+    {
+        privacyUi = GetComponent<PrivacyMenuUi>();
+        if (privacyUi == null)
+            privacyUi = gameObject.AddComponent<PrivacyMenuUi>();
+
+        RectTransform closeRect = closeLabel != null ? closeLabel.rectTransform.parent as RectTransform : null;
+        RectTransform dialog = closeRect != null ? closeRect.parent as RectTransform : transform as RectTransform;
+        privacyUi.Configure(optionsTitle != null ? optionsTitle : closeLabel, dialog, closeRect);
     }
 
     void RefreshSelection()
